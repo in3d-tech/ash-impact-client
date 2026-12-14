@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import SoftModal from "./SoftModal";
 
 type Purchase = {
   title: string;
@@ -137,9 +138,6 @@ const totalSpent = (u: MockUser) =>
 
 const coursesLabel = (n: number) => `${n} ${n === 1 ? "course" : "courses"}`;
 
-// Keep in sync with the close animation in dashboard.css
-const CLOSE_MS = 200;
-
 function UserDetails({
   user,
   onClose,
@@ -147,128 +145,79 @@ function UserDetails({
   user: MockUser;
   onClose: () => void;
 }) {
-  const [closing, setClosing] = useState(false);
-
-  // Play the close animation, then unmount. Skipped if the user prefers reduced motion.
-  const requestClose = useCallback(() => {
-    setClosing(true);
-  }, []);
-
-  useEffect(() => {
-    if (!closing) return;
-    const reduce = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const t = window.setTimeout(onClose, reduce ? 0 : CLOSE_MS);
-    return () => window.clearTimeout(t);
-  }, [closing, onClose]);
-
-  // Close on Escape and lock background scrolling while open
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") requestClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [requestClose]);
-
   return (
-    <div
-      className={`modal-backdrop user-modal-backdrop${closing ? " is-closing" : ""}`}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) requestClose();
-      }}
-    >
-      <div
-        className="modal user-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="user-modal-title"
-      >
-        <header className="modal-head">
-          <div className="user-head">
-            <span className="user-avatar" aria-hidden="true">
-              {user.name.charAt(0).toUpperCase()}
-            </span>
-            <div className="user-id">
-              <h2 id="user-modal-title" className="user-name" dir="auto">
-                {user.name}
-              </h2>
-              <span className="user-email">{user.email}</span>
-            </div>
+    <SoftModal
+      labelledBy="user-modal-title"
+      className="user-modal"
+      onClose={onClose}
+      header={
+        <div className="user-head">
+          <span className="user-avatar" aria-hidden="true">
+            {user.name.charAt(0).toUpperCase()}
+          </span>
+          <div className="row-id">
+            <h2 id="user-modal-title" className="row-name" dir="auto">
+              {user.name}
+            </h2>
+            <span className="row-sub">{user.email}</span>
           </div>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={requestClose}
-            aria-label="Close"
-            autoFocus
-          >
-            ✕
-          </button>
-        </header>
-
-        <div className="modal-body">
-          <dl className="user-stats">
-            <div>
-              <dt>Joined</dt>
-              <dd>{fmtDate(user.joinedAt)}</dd>
-            </div>
-            <div>
-              <dt>Courses</dt>
-              <dd>{user.purchases.length}</dd>
-            </div>
-            <div>
-              <dt>Spent</dt>
-              <dd>{fmtMoney(totalSpent(user))}</dd>
-            </div>
-          </dl>
-
-          <h3 className="user-courses-title">Courses bought</h3>
-
-          {user.purchases.length ? (
-            <ul className="user-courses">
-              {user.purchases.map((p) => (
-                <li key={p.title} className="user-course">
-                  <div className="user-course-info">
-                    <span className="user-course-title" dir="auto">
-                      {p.title}
-                    </span>
-                    <span className="user-course-meta">
-                      Bought {fmtDate(p.purchasedAt)} · {fmtMoney(p.price)}
-                    </span>
-                  </div>
-                  <div
-                    className="user-progress"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={p.progress}
-                    aria-label={`${p.title} progress`}
-                  >
-                    <span className="user-progress-track">
-                      <span
-                        className="user-progress-fill"
-                        style={{ width: `${p.progress}%` }}
-                      />
-                    </span>
-                    <span className="user-progress-label">
-                      {p.progress === 100 ? "Completed" : `${p.progress}%`}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="user-empty">No courses bought yet.</p>
-          )}
         </div>
-      </div>
-    </div>
+      }
+    >
+      <dl className="user-stats">
+        <div>
+          <dt>Joined</dt>
+          <dd>{fmtDate(user.joinedAt)}</dd>
+        </div>
+        <div>
+          <dt>Courses</dt>
+          <dd>{user.purchases.length}</dd>
+        </div>
+        <div>
+          <dt>Spent</dt>
+          <dd>{fmtMoney(totalSpent(user))}</dd>
+        </div>
+      </dl>
+
+      <h3 className="user-courses-title">Courses bought</h3>
+
+      {user.purchases.length ? (
+        <ul className="user-courses">
+          {user.purchases.map((p) => (
+            <li key={p.title} className="user-course">
+              <div className="user-course-info">
+                <span className="user-course-title" dir="auto">
+                  {p.title}
+                </span>
+                <span className="user-course-meta">
+                  Bought {fmtDate(p.purchasedAt)} · {fmtMoney(p.price)}
+                </span>
+              </div>
+              <div
+                className="user-progress"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={p.progress}
+                aria-label={`${p.title} progress`}
+              >
+                <span className="user-progress-track">
+                  <span
+                    className="user-progress-fill"
+                    style={{ width: `${p.progress}%` }}
+                  />
+                </span>
+                <span className="user-progress-label">
+                  {p.progress === 100 ? "Completed" : `${p.progress}%`}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="user-empty">No courses bought yet.</p>
+      )}
+    </SoftModal>
   );
 }
 
@@ -344,34 +293,34 @@ export default function Users() {
         </h2>
       </div>
 
-      <ul className="user-list">
+      <ul className="row-list">
         {filtered.map((u) => (
           <li key={u.id}>
             <button
               type="button"
-              className="user-row"
+              className="row-btn"
               onClick={() => setSelectedId(u.id)}
               aria-haspopup="dialog"
             >
               <span className="user-avatar" aria-hidden="true">
                 {u.name.charAt(0).toUpperCase()}
               </span>
-              <span className="user-id">
-                <span className="user-name" dir="auto">
+              <span className="row-id">
+                <span className="row-name" dir="auto">
                   {u.name}
                 </span>
-                <span className="user-email">{u.email}</span>
+                <span className="row-sub">{u.email}</span>
               </span>
-              <span className="user-row-meta">
-                <span className="user-row-courses">
+              <span className="row-meta">
+                <span className="row-meta-main">
                   {coursesLabel(u.purchases.length)}
                 </span>
-                <span className="user-row-joined">
+                <span className="row-meta-sub">
                   Joined {fmtDate(u.joinedAt)}
                 </span>
               </span>
               <svg
-                className="user-row-chevron"
+                className="row-chevron"
                 viewBox="0 0 24 24"
                 width="18"
                 height="18"

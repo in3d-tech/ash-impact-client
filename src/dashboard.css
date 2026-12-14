@@ -623,7 +623,7 @@
 }
 
 /* ---------- Users page (admin) ---------- */
-.app-shell .users-page {
+.app-shell :is(.users-page, .stats-page) {
   max-width: 1000px;
   margin: 0 auto;
 }
@@ -638,7 +638,7 @@
 }
 
 /* List of users: one clickable row each */
-.app-shell .user-list {
+.app-shell .row-list {
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -648,10 +648,10 @@
   box-shadow: var(--shadow-card);
   list-style: none;
 }
-.app-shell .user-list li + li {
+.app-shell .row-list li + li {
   border-top: 1px solid var(--line);
 }
-.app-shell .user-row {
+.app-shell .row-btn {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -665,37 +665,37 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.app-shell .user-row:hover {
+.app-shell .row-btn:hover {
   background: var(--panel);
 }
-.app-shell .user-row:hover .user-name {
+.app-shell .row-btn:hover .row-name {
   color: var(--ember-deep);
 }
-.app-shell .user-row:focus-visible {
+.app-shell .row-btn:focus-visible {
   outline-offset: -2px;
 }
-.app-shell .user-row-meta {
+.app-shell .row-meta {
   display: grid;
   gap: 2px;
   flex-shrink: 0;
   text-align: right;
 }
-.app-shell .user-row-courses {
+.app-shell .row-meta-main {
   font-size: 0.875rem;
   font-weight: 600;
 }
-.app-shell .user-row-joined {
+.app-shell .row-meta-sub {
   color: var(--faint);
   font-size: 0.8125rem;
 }
-.app-shell .user-row-chevron {
+.app-shell .row-chevron {
   flex-shrink: 0;
   color: var(--faint);
   transition:
     color 0.15s,
     transform 0.15s;
 }
-.app-shell .user-row:hover .user-row-chevron {
+.app-shell .row-btn:hover .row-chevron {
   color: var(--ember);
   transform: translateX(2px);
 }
@@ -713,18 +713,18 @@
   font-family: "Space Grotesk", system-ui, sans-serif;
   font-weight: 700;
 }
-.app-shell .user-id {
+.app-shell .row-id {
   display: grid;
   flex: 1;
   min-width: 0;
 }
-.app-shell .user-name {
+.app-shell .row-name {
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
   transition: color 0.15s;
 }
-.app-shell .user-email {
+.app-shell .row-sub {
   overflow: hidden;
   color: var(--faint);
   font-size: 0.875rem;
@@ -736,7 +736,7 @@
 .app-shell .user-modal {
   width: min(640px, 100%);
 }
-.app-shell .user-modal .modal-head {
+.app-shell .soft-modal .modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -839,7 +839,7 @@
 }
 
 @media (max-width: 760px) {
-  .app-shell .user-row-joined {
+  .app-shell .row-meta-sub {
     display: none;
   }
   .app-shell .user-course {
@@ -855,7 +855,7 @@
   .app-shell .role-pill {
     display: none;
   }
-  .app-shell .user-row {
+  .app-shell .row-btn {
     padding: 12px 14px;
   }
   .app-shell .user-stats {
@@ -863,41 +863,41 @@
   }
 }
 
-/* ---------- User dialog: soft open / close ---------- */
+/* ---------- Soft dialog: gentle open / close (SoftModal.tsx) ---------- */
 /* The backdrop's dim + blur ease in, then the dialog rises gently into place. */
-.app-shell .user-modal-backdrop {
-  animation: user-backdrop-in 320ms ease-out both;
+.app-shell .soft-modal-backdrop {
+  animation: soft-backdrop-in 320ms ease-out both;
 }
-.app-shell .user-modal-backdrop .user-modal {
-  animation: user-modal-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+.app-shell .soft-modal-backdrop .soft-modal {
+  animation: soft-modal-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
 }
-.app-shell .user-modal-backdrop.is-closing {
-  animation: user-backdrop-out 200ms ease-in forwards;
+.app-shell .soft-modal-backdrop.is-closing {
+  animation: soft-backdrop-out 200ms ease-in forwards;
 }
-.app-shell .user-modal-backdrop.is-closing .user-modal {
-  animation: user-modal-out 160ms ease-in forwards;
+.app-shell .soft-modal-backdrop.is-closing .soft-modal {
+  animation: soft-modal-out 160ms ease-in forwards;
 }
 
 /* "from" only: animates toward the backdrop's normal dim + blur */
-@keyframes user-backdrop-in {
+@keyframes soft-backdrop-in {
   from {
     background-color: transparent;
     backdrop-filter: blur(0);
   }
 }
-@keyframes user-backdrop-out {
+@keyframes soft-backdrop-out {
   to {
     background-color: transparent;
     backdrop-filter: blur(0);
   }
 }
-@keyframes user-modal-in {
+@keyframes soft-modal-in {
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.985);
   }
 }
-@keyframes user-modal-out {
+@keyframes soft-modal-out {
   to {
     opacity: 0;
     transform: translateY(6px) scale(0.99);
@@ -905,8 +905,273 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell .user-modal-backdrop,
-  .app-shell .user-modal-backdrop .user-modal {
+  .app-shell .soft-modal-backdrop,
+  .app-shell .soft-modal-backdrop .soft-modal {
     animation: none;
+  }
+}
+
+/* ---------- Course tabs: scroll sideways if 4 tabs don't fit ---------- */
+.app-shell .course-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.app-shell .course-tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .app-shell .course-tab {
+    flex: none;
+  }
+}
+
+/* ---------- Statistics page (admin) ---------- */
+
+/* Headline totals */
+.app-shell .stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.app-shell .stat-tiles div {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+.app-shell .stat-tiles dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.app-shell .stat-tiles dd {
+  margin: 0;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-size: 1.625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* "Most bought", "Most viewed"... */
+.app-shell .stat-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+}
+.app-shell .stat-highlight {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--panel);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.app-shell .stat-highlight:hover {
+  border-color: var(--ember);
+  background: var(--accent);
+}
+.app-shell .stat-highlight-label {
+  color: var(--ember-deep);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.app-shell .stat-highlight-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.app-shell .stat-highlight-value {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* List controls */
+.app-shell .stat-search {
+  margin-bottom: 16px;
+}
+.app-shell .stat-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.app-shell .stat-sort select {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.app-shell .stat-sort select:hover,
+.app-shell .stat-sort select:focus {
+  border-color: var(--ember);
+}
+.app-shell .course-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.app-shell .row-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Course details dialog */
+.app-shell .course-modal {
+  width: min(680px, 100%);
+}
+.app-shell .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0 0 24px;
+}
+.app-shell .stat-grid div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.app-shell .stat-grid dt {
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+.app-shell .stat-grid dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .stat-grid dd.stat-sub {
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.app-shell .stat-lines {
+  display: grid;
+  margin: 24px 0 0;
+}
+.app-shell .stat-lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.app-shell .stat-lines dt {
+  color: var(--muted);
+}
+.app-shell .stat-lines dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Purchases per month: thin bars on a baseline, peak labelled, others on hover */
+.app-shell .mini-chart {
+  margin: 0;
+}
+.app-shell .mini-chart figcaption {
+  margin-bottom: 10px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.app-shell .mini-bars {
+  display: flex;
+}
+.app-shell .mini-bar-col {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 6px;
+}
+.app-shell .mini-bar-area {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 120px;
+  padding-top: 22px; /* room for the value label */
+  border-bottom: 1px solid var(--line-strong);
+}
+.app-shell .mini-bar {
+  position: relative;
+  width: min(28px, 60%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--ember);
+  transition: opacity 0.15s;
+}
+.app-shell .mini-bars:hover .mini-bar {
+  opacity: 0.4;
+}
+.app-shell .mini-bars .mini-bar-col:hover .mini-bar {
+  opacity: 1;
+}
+.app-shell .mini-bar-value {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.app-shell .mini-bar-col.is-peak .mini-bar-value,
+.app-shell .mini-bar-col:hover .mini-bar-value {
+  opacity: 1;
+}
+/* While hovering another bar, hide the peak label so only one shows */
+.app-shell .mini-bars:hover .mini-bar-col.is-peak:not(:hover) .mini-bar-value {
+  opacity: 0;
+}
+.app-shell .mini-bar-label {
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .app-shell .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .app-shell .stat-tiles dd {
+    font-size: 1.375rem;
+  }
+  .app-shell .stat-sort span {
+    display: none;
   }
 }
