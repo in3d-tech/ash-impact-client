@@ -126,13 +126,12 @@ export default function GenerateModule() {
     setPhase("video");
     setError(null);
     console.log("in generated prompt creation");
-    console.log(
-      `${generatedPrompt}- double check any videos created are animated well, with relevant information. Please remix https://play.nesoi.ai/c48e9c32-0642-4eb1-affe-e10cf60479ec to create it and base it on that`,
-    );
+    const promptRemix = `${generatedPrompt}- double check any videos created are animated well, with relevant information. Please remix https://play.nesoi.ai/863638af-8d2f-4072-929f-bc160dd76366 to create it and base it on that`;
+    console.log(promptRemix);
     try {
       await post("/api/videos", {
         topic,
-        prompt: generatedPrompt,
+        prompt: promptRemix,
       });
       setSent(true); // server accepted the job, so we're done here
     } catch (err: any) {

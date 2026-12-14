@@ -21,8 +21,10 @@
   --ember-deep: oklch(0.56 0.19 34);
   --accent: oklch(0.94 0.025 58);
   --gradient-ember: linear-gradient(125deg, var(--ember) 0%, var(--amber) 100%);
-  --shadow-ember: 0 12px 32px -10px color-mix(in oklab, var(--ember) 45%, transparent);
-  --shadow-card: 0 12px 32px -18px color-mix(in oklab, var(--ink-deep) 24%, transparent);
+  --shadow-ember: 0 12px 32px -10px
+    color-mix(in oklab, var(--ember) 45%, transparent);
+  --shadow-card: 0 12px 32px -18px
+    color-mix(in oklab, var(--ink-deep) 24%, transparent);
 
   /* Your existing variables, re-pointed */
   --bg: oklch(0.998 0.002 80); /* cards, inputs, panels */
@@ -173,10 +175,24 @@
   background: var(--bg);
   color: var(--fg);
 }
-.app-shell :is(.prompt input, .search input, .field input, input[type="text"], textarea):hover:not(:disabled) {
+.app-shell
+  :is(
+    .prompt input,
+    .search input,
+    .field input,
+    input[type="text"],
+    textarea
+  ):hover:not(:disabled) {
   border-color: var(--ember);
 }
-.app-shell :is(.prompt input, .search input, .field input, input[type="text"], textarea):focus {
+.app-shell
+  :is(
+    .prompt input,
+    .search input,
+    .field input,
+    input[type="text"],
+    textarea
+  ):focus {
   outline: none;
   border-color: var(--ember);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ember) 25%, transparent);
@@ -223,7 +239,8 @@
 }
 
 /* Library parent: when a folder is highlighted below it, keep the parent plain */
-.app-shell .nav-item[aria-current="page"]:has(+ .nav-sublist [aria-current="page"]) {
+.app-shell
+  .nav-item[aria-current="page"]:has(+ .nav-sublist [aria-current="page"]) {
   background: transparent;
   box-shadow: none;
 }
@@ -276,7 +293,12 @@
 
 .app-shell .thumb {
   border-radius: calc(var(--radius) + 4px);
-  background: linear-gradient(160deg, var(--ink-deep) 0%, var(--ink) 60%, var(--ink-elevated) 100%);
+  background: linear-gradient(
+    160deg,
+    var(--ink-deep) 0%,
+    var(--ink) 60%,
+    var(--ink-elevated) 100%
+  );
   box-shadow: var(--shadow-card);
 }
 .app-shell .video-card:hover .thumb {
@@ -416,5 +438,164 @@
   }
   .app-shell .avatar {
     display: none;
+  }
+}
+
+/* ---------- Fixed header: top bar + course tabs ---------- */
+
+/*
+ * The top bar and the "Explore courses / My courses" tabs are wrapped in .app-top,
+ * which sticks to the top of the page. --topbar-h is now the height of both
+ * (64px bar + 48px tabs) so the sidebar's sticky offset still lines up.
+ */
+.app-shell {
+  --topbar-h: 112px;
+}
+.app-shell .app-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.app-shell .app-top .topbar {
+  position: static;
+  height: 64px;
+}
+
+/* Liked / cart / notifications */
+.app-shell .topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.app-shell .topbar-icons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 6px;
+  padding-right: 12px;
+  border-right: 1px solid rgb(255 255 255 / 0.12);
+}
+.app-shell .icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--storm-muted);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.app-shell .icon-btn:hover {
+  background: var(--ink-elevated);
+  color: var(--ink-foreground);
+}
+.app-shell .icon-badge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gradient-ember);
+  color: var(--ink-deep);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Course tabs */
+.app-shell .course-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 48px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 6px 16px -14px
+    color-mix(in oklab, var(--ink-deep) 40%, transparent);
+}
+.app-shell .course-tab {
+  position: relative;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.app-shell .course-tab:hover {
+  color: var(--fg);
+}
+.app-shell .course-tab[aria-current="page"] {
+  color: var(--fg);
+}
+.app-shell .course-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--gradient-ember);
+}
+
+/* ---------- Explore page ---------- */
+
+.app-shell .explore-page {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.app-shell .explore-search {
+  margin-bottom: 28px;
+}
+.app-shell .explore-search input {
+  height: 52px;
+  border-radius: calc(var(--radius) + 2px);
+  box-shadow: var(--shadow-card);
+  font-size: 1rem;
+}
+.app-shell .card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 760px) {
+  .app-shell .course-tabs {
+    padding: 0 8px;
+  }
+  .app-shell .topbar-email {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .app-shell .topbar-icons {
+    margin-right: 0;
+    padding-right: 6px;
+  }
+  .app-shell .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .app-shell .course-tab {
+    flex: 1;
+    padding: 0 8px;
+    font-size: 0.875rem;
   }
 }
