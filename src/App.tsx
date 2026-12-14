@@ -4,6 +4,7 @@ import Library from "./components/Library";
 import Login from "./components/auth/Login";
 import { useLibrary } from "./hooks/useLibrary";
 import Landing from "./components/Landing";
+import "./dashboard.css";
 
 type View = "create" | "library";
 
@@ -32,6 +33,7 @@ function App() {
     }
     return (
       <Login
+        onBack={() => setShowLogin(false)}
         onLogin={(e) => {
           setEmail(e);
           setIsLoggedIn(true);

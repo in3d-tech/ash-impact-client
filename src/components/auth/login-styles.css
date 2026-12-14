@@ -290,3 +290,33 @@
     animation: none;
   }
 }
+
+/* ---------- Back to landing ---------- */
+.login-page .auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -12px 0 20px -6px;
+  padding: 6px 10px 6px 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.login-page .auth-back:hover {
+  color: var(--ember-deep);
+  background: var(--surface-warm);
+}
+.login-page .auth-back svg {
+  transition: transform 0.15s;
+}
+.login-page .auth-back:hover svg {
+  transform: translateX(-2px);
+}

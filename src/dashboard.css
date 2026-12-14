@@ -1,0 +1,420 @@
+/*
+ * Dashboard theme: gives the logged-in app the same look as the landing page and login.
+ *
+ * How it works: your existing styles (index.css) read their colors from variables such as
+ * --bg, --fg and --line. Here those variables are re-pointed at the landing-page palette,
+ * and a few rules are added for the parts that need more than a color change.
+ * Everything is under .app-shell, so nothing else in the app is affected.
+ * To undo it, remove the import of this file from App.tsx.
+ */
+
+.app-shell {
+  /* Landing-page palette */
+  --page: oklch(0.985 0.005 80);
+  --ink: oklch(0.165 0.038 258);
+  --ink-deep: oklch(0.115 0.032 260);
+  --ink-elevated: oklch(0.22 0.036 256);
+  --ink-foreground: oklch(0.97 0.006 80);
+  --storm-muted: oklch(0.74 0.024 254);
+  --ember: oklch(0.7 0.19 38);
+  --amber: oklch(0.81 0.15 72);
+  --ember-deep: oklch(0.56 0.19 34);
+  --accent: oklch(0.94 0.025 58);
+  --gradient-ember: linear-gradient(125deg, var(--ember) 0%, var(--amber) 100%);
+  --shadow-ember: 0 12px 32px -10px color-mix(in oklab, var(--ember) 45%, transparent);
+  --shadow-card: 0 12px 32px -18px color-mix(in oklab, var(--ink-deep) 24%, transparent);
+
+  /* Your existing variables, re-pointed */
+  --bg: oklch(0.998 0.002 80); /* cards, inputs, panels */
+  --fg: oklch(0.165 0.032 258);
+  --muted: oklch(0.42 0.024 256);
+  --faint: oklch(0.56 0.02 256);
+  --line: oklch(0.91 0.012 252);
+  --line-strong: oklch(0.84 0.016 252);
+  --panel: oklch(0.96 0.011 75);
+  --danger: oklch(0.577 0.245 27.325);
+  --radius: 12px;
+  --topbar-h: 64px;
+
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--fg);
+  font-family: "Source Sans 3", "Geist", system-ui, sans-serif;
+}
+
+.app-shell :is(h1, h2, h3, h4) {
+  font-family: "Space Grotesk", "Source Sans 3", system-ui, sans-serif;
+}
+
+.app-shell :focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 3px;
+}
+
+/* ---------- Top bar ---------- */
+
+.app-shell .topbar {
+  background: var(--ink-deep);
+  color: var(--ink-foreground);
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+.app-shell .topbar-brand {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.app-shell .topbar-brand::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--gradient-ember);
+  vertical-align: 1px;
+}
+.app-shell .topbar-email {
+  color: var(--storm-muted);
+}
+.app-shell .avatar {
+  border: 1px solid color-mix(in oklab, var(--ember) 50%, transparent);
+  background: var(--ink-elevated);
+  color: var(--amber);
+  font-weight: 700;
+}
+.app-shell .topbar .btn-ghost {
+  border-color: rgb(255 255 255 / 0.25);
+  background: color-mix(in oklab, var(--ink-elevated) 60%, transparent);
+  color: var(--ink-foreground);
+  box-shadow: none;
+}
+.app-shell .topbar .btn-ghost:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--ember) 60%, transparent);
+  background: var(--ink-elevated);
+}
+
+/* ---------- Buttons ---------- */
+
+/* Primary: the landing page's orange gradient */
+.app-shell .btn {
+  border-color: transparent;
+  border-radius: calc(var(--radius) + 2px);
+  background-color: transparent;
+  background-image: var(--gradient-ember);
+  color: var(--ink-deep);
+  font-weight: 600;
+  box-shadow: var(--shadow-ember);
+  transition:
+    filter 0.2s,
+    transform 0.2s,
+    border-color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.app-shell .btn:hover:not(:disabled) {
+  border-color: transparent;
+  background-color: transparent;
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+.app-shell .btn:disabled {
+  opacity: 1;
+  background-image: none;
+  background-color: var(--panel);
+  border-color: var(--line);
+  color: var(--faint);
+  box-shadow: none;
+}
+
+/* Secondary: white with a border, orange on hover */
+.app-shell .btn-ghost {
+  border-color: var(--line-strong);
+  background-color: var(--bg);
+  background-image: none;
+  color: var(--fg);
+  box-shadow: none;
+}
+.app-shell .btn-ghost:hover:not(:disabled) {
+  border-color: var(--ember);
+  background-color: var(--bg);
+  color: var(--ember-deep);
+  filter: none;
+}
+.app-shell .btn-ghost:disabled {
+  opacity: 0.5;
+  border-color: var(--line-strong);
+  background-color: var(--bg);
+}
+
+.app-shell .btn-glow {
+  animation: glow-ember 1.6s ease-in-out infinite;
+}
+@keyframes glow-ember {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--ember) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 14px 4px color-mix(in oklab, var(--ember) 55%, transparent);
+  }
+}
+
+/* ---------- Inputs ---------- */
+
+.app-shell :is(input[type="text"], textarea) {
+  font-family: inherit;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+}
+.app-shell :is(.prompt input, .search input, .field input, input[type="text"], textarea):hover:not(:disabled) {
+  border-color: var(--ember);
+}
+.app-shell :is(.prompt input, .search input, .field input, input[type="text"], textarea):focus {
+  outline: none;
+  border-color: var(--ember);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ember) 25%, transparent);
+}
+.app-shell .prompt input {
+  border-radius: calc(var(--radius) + 2px);
+  box-shadow: var(--shadow-card);
+}
+.app-shell .prompt input:disabled {
+  background: var(--panel);
+}
+.app-shell .script-edit:focus {
+  border-color: var(--ember);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ember) 25%, transparent);
+}
+
+/* ---------- Sidebar ---------- */
+
+.app-shell .sidebar {
+  background: var(--bg);
+}
+.app-shell .nav-item {
+  border-radius: calc(var(--radius) + 2px);
+  font-weight: 500;
+}
+.app-shell .nav-item:hover {
+  background: var(--panel);
+}
+.app-shell .nav-item[aria-current="page"] {
+  background: var(--accent);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--ember);
+}
+.app-shell .nav-subitem {
+  border-radius: var(--radius);
+}
+.app-shell .nav-subitem:hover {
+  background: var(--panel);
+}
+.app-shell .nav-subitem[aria-current="page"] {
+  background: var(--accent);
+  color: var(--ember-deep);
+}
+
+/* Library parent: when a folder is highlighted below it, keep the parent plain */
+.app-shell .nav-item[aria-current="page"]:has(+ .nav-sublist [aria-current="page"]) {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .app-shell .nav-item[aria-current="page"] {
+    box-shadow: inset 0 -3px 0 var(--ember);
+  }
+}
+
+/* ---------- Headings ---------- */
+
+.app-shell .app-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.app-shell .app-header .app-title::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 2px;
+  background: var(--gradient-ember);
+}
+.app-shell .section-head h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* ---------- Progress / working ---------- */
+
+.app-shell .progress-bar::after {
+  background: var(--gradient-ember);
+}
+.app-shell .working {
+  border: 1px solid color-mix(in oklab, var(--ember) 30%, transparent);
+  border-radius: calc(var(--radius) + 4px);
+  background: color-mix(in oklab, var(--ember) 6%, var(--bg));
+}
+.app-shell .dots i {
+  background: var(--ember);
+}
+.app-shell .sent-notice {
+  border-radius: calc(var(--radius) + 2px);
+  background: color-mix(in oklab, #22c55e 8%, var(--bg));
+}
+
+/* ---------- Library ---------- */
+
+.app-shell .thumb {
+  border-radius: calc(var(--radius) + 4px);
+  background: linear-gradient(160deg, var(--ink-deep) 0%, var(--ink) 60%, var(--ink-elevated) 100%);
+  box-shadow: var(--shadow-card);
+}
+.app-shell .video-card:hover .thumb {
+  border-color: var(--ember);
+  box-shadow: var(--shadow-ember);
+}
+.app-shell .play-badge {
+  background: var(--gradient-ember);
+  color: var(--ink-deep);
+  box-shadow: var(--shadow-ember);
+  opacity: 1;
+}
+.app-shell .card-title {
+  font-weight: 600;
+}
+.app-shell .video-card:hover .card-title {
+  color: var(--ember-deep);
+}
+.app-shell .search-clear:hover {
+  color: var(--ember-deep);
+}
+.app-shell .count {
+  color: var(--ember-deep);
+  font-weight: 600;
+}
+
+/* ---------- Script viewer ---------- */
+
+.app-shell .script-card {
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow: var(--shadow-card);
+}
+.app-shell .script-intro {
+  background: var(--panel);
+}
+.app-shell .script-card-title h3 {
+  font-weight: 700;
+}
+.app-shell .scene-badge {
+  background: var(--ink);
+  color: var(--amber);
+  font-weight: 600;
+}
+.app-shell .script-tab {
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+.app-shell .script-tab:hover {
+  border-color: var(--ember);
+  background: var(--accent);
+}
+.app-shell .script-tab:focus-visible {
+  outline-color: var(--ember);
+}
+.app-shell .script-tab.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ink-foreground);
+  box-shadow: var(--shadow-card);
+}
+.app-shell .script-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-shell .script-line {
+  border-left-color: var(--ember);
+  background: var(--panel);
+}
+.app-shell .speaker {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+}
+.app-shell .choice-letter {
+  border-color: var(--ember);
+  color: var(--ember-deep);
+  font-weight: 600;
+}
+.app-shell .tag-pause {
+  background: oklch(0.95 0.06 80);
+  color: oklch(0.45 0.1 65);
+}
+.app-shell .tag-prompt {
+  background: oklch(0.94 0.025 255);
+  color: oklch(0.35 0.08 258);
+}
+.app-shell .tag-key {
+  background: oklch(0.95 0.045 155);
+  color: oklch(0.4 0.09 155);
+}
+.app-shell .tag-teaching {
+  background: var(--accent);
+  color: var(--ember-deep);
+}
+
+/* ---------- Dialogs ---------- */
+
+.app-shell .overlay,
+.app-shell .modal-backdrop {
+  background: color-mix(in oklab, var(--ink-deep) 72%, transparent);
+  backdrop-filter: blur(6px);
+}
+.app-shell .player,
+.app-shell .modal {
+  border-radius: calc(var(--radius) + 8px);
+  background: var(--bg);
+}
+.app-shell .overlay .player {
+  border-color: transparent;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
+}
+.app-shell .modal {
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
+}
+.app-shell .modal-head {
+  border-bottom: 1px solid var(--line);
+}
+.app-shell .modal-head h2 {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .btn-glow {
+    animation: none;
+  }
+}
+
+/* ---------- Small screens ---------- */
+
+.app-shell .topbar-user {
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .app-shell .prompt input {
+    flex: none;
+  }
+  .app-shell .avatar {
+    display: none;
+  }
+}

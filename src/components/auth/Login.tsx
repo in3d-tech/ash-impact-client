@@ -1,72 +1,3 @@
-// import { useState } from "react";
-// import type { FormEvent } from "react";
-
-// type LoginProps = {
-//   onLogin: (email: string) => void;
-// };
-
-// export default function Login({ onLogin }: LoginProps) {
-//   const [email, setEmail] = useState("");
-//   const [password, setPassword] = useState("");
-
-//   function handleSubmit(e: FormEvent<HTMLFormElement>) {
-//     e.preventDefault();
-//     // TODO: replace with real authentication.
-//     // For now, any input (even empty) lets the user through.
-//     onLogin(email);
-//   }
-
-//   return (
-//     <main className="app auth">
-//       <header className="app-header">
-//         <h1 className="app-title">Log in</h1>
-//         <p className="app-subtitle">
-//           Sign in to create and view your training videos.
-//         </p>
-//       </header>
-
-//       <form className="auth-form" onSubmit={handleSubmit}>
-//         <div className="field">
-//           <label htmlFor="email">Email</label>
-//           <input
-//             id="email"
-//             type="email"
-//             autoComplete="email"
-//             placeholder="you@company.com"
-//             value={email}
-//             onChange={(e) => setEmail(e.target.value)}
-//           />
-//         </div>
-
-//         <div className="field">
-//           <label htmlFor="password">Password</label>
-//           <input
-//             id="password"
-//             type="password"
-//             autoComplete="current-password"
-//             value={password}
-//             onChange={(e) => setPassword(e.target.value)}
-//           />
-//         </div>
-
-//         <button type="submit" className="btn auth-submit">
-//           Log in
-//         </button>
-
-//         <button
-//           type="button"
-//           className="link-btn"
-//           onClick={() => {
-//             // TODO: hook up password reset
-//           }}
-//         >
-//           Forgot password?
-//         </button>
-//       </form>
-//     </main>
-//   );
-// }
-
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
@@ -78,6 +9,7 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as
 
 type LoginProps = {
   onLogin: (email: string) => void;
+  onBack: () => void;
 };
 
 function GoogleIcon() {
@@ -170,7 +102,7 @@ function GoogleButton({
   );
 }
 
-export default function Login({ onLogin }: LoginProps) {
+export default function Login({ onLogin, onBack }: LoginProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -184,75 +116,88 @@ export default function Login({ onLogin }: LoginProps) {
 
   return (
     <div className="lv login-page">
-    <main className="app auth login-card">
-      <header className="app-header">
-        <h1 className="app-title">Log in</h1>
-        <p className="app-subtitle">
-          Sign in to create and view your training videos.
-        </p>
-      </header>
-
-      <form className="auth-form" onSubmit={handleSubmit}>
-        <div className="field">
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@company.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
-
-        <button type="submit" className="btn auth-submit">
-          Log in
+      <main className="app auth login-card">
+        <button type="button" className="auth-back" onClick={onBack}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path
+              d="M15 18l-6-6 6-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>Back to home</span>
         </button>
-
-        <div className="auth-divider" role="separator">
-          <span>or</span>
-        </div>
-
-        {GOOGLE_CLIENT_ID ? (
-          <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-            <GoogleButton onLogin={onLogin} onError={setError} />
-          </GoogleOAuthProvider>
-        ) : (
-          <GoogleButtonView
-            onClick={() =>
-              setError("Google sign-in isn't set up yet. Use Log in above.")
-            }
-          />
-        )}
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
+        <header className="app-header">
+          <h1 className="app-title">Log in</h1>
+          <p className="app-subtitle">
+            Sign in to create and view your training videos.
           </p>
-        )}
+        </header>
 
-        <button
-          type="button"
-          className="link-btn"
-          onClick={() => {
-            // TODO: hook up password reset
-          }}
-        >
-          Forgot password?
-        </button>
-      </form>
-    </main>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+
+          <button type="submit" className="btn auth-submit">
+            Log in
+          </button>
+
+          <div className="auth-divider" role="separator">
+            <span>or</span>
+          </div>
+
+          {GOOGLE_CLIENT_ID ? (
+            <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+              <GoogleButton onLogin={onLogin} onError={setError} />
+            </GoogleOAuthProvider>
+          ) : (
+            <GoogleButtonView
+              onClick={() =>
+                setError("Google sign-in isn't set up yet. Use Log in above.")
+              }
+            />
+          )}
+
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              // TODO: hook up password reset
+            }}
+          >
+            Forgot password?
+          </button>
+        </form>
+      </main>
     </div>
   );
 }
