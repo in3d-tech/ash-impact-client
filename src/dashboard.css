@@ -599,3 +599,314 @@
     font-size: 0.875rem;
   }
 }
+
+/* ---------- Fix: make the `hidden` attribute actually hide things ----------
+ * The browser hides [hidden] with a weak built-in `display: none`, and any
+ * class that sets `display` (e.g. `.shell { display: grid }`) overrides it.
+ * That's why the "My courses" sidebar showed up below Explore when scrolling.
+ */
+.app-shell [hidden] {
+  display: none !important;
+}
+
+/* ---------- TEMPORARY role pill in the top bar ---------- */
+.app-shell .role-pill {
+  padding: 3px 9px;
+  border: 1px dashed color-mix(in oklab, var(--amber) 55%, transparent);
+  border-radius: 999px;
+  color: var(--amber);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- Users page (admin) ---------- */
+.app-shell .users-page {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.app-shell .mock-note {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in oklab, var(--ember) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--ember) 6%, var(--bg));
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* List of users: one clickable row each */
+.app-shell .user-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+.app-shell .user-list li + li {
+  border-top: 1px solid var(--line);
+}
+.app-shell .user-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.app-shell .user-row:hover {
+  background: var(--panel);
+}
+.app-shell .user-row:hover .user-name {
+  color: var(--ember-deep);
+}
+.app-shell .user-row:focus-visible {
+  outline-offset: -2px;
+}
+.app-shell .user-row-meta {
+  display: grid;
+  gap: 2px;
+  flex-shrink: 0;
+  text-align: right;
+}
+.app-shell .user-row-courses {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.app-shell .user-row-joined {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+.app-shell .user-row-chevron {
+  flex-shrink: 0;
+  color: var(--faint);
+  transition:
+    color 0.15s,
+    transform 0.15s;
+}
+.app-shell .user-row:hover .user-row-chevron {
+  color: var(--ember);
+  transform: translateX(2px);
+}
+
+/* Shared by the row and the dialog */
+.app-shell .user-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--amber);
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+}
+.app-shell .user-id {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.app-shell .user-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: color 0.15s;
+}
+.app-shell .user-email {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* User details dialog */
+.app-shell .user-modal {
+  width: min(640px, 100%);
+}
+.app-shell .user-modal .modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-shell .user-head {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.app-shell .user-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.app-shell .user-stats div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.app-shell .user-stats dt {
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+.app-shell .user-stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+.app-shell .user-courses-title {
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.app-shell .user-courses {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-shell .user-course {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.app-shell .user-course-info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.app-shell .user-course-title {
+  font-weight: 600;
+}
+.app-shell .user-course-meta {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+.app-shell .user-progress {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  width: 180px;
+}
+.app-shell .user-progress-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line);
+}
+.app-shell .user-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gradient-ember);
+}
+.app-shell .user-progress-label {
+  width: 72px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: right;
+}
+.app-shell .user-empty {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--faint);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .app-shell .user-row-joined {
+    display: none;
+  }
+  .app-shell .user-course {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .app-shell .user-progress {
+    width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .app-shell .role-pill {
+    display: none;
+  }
+  .app-shell .user-row {
+    padding: 12px 14px;
+  }
+  .app-shell .user-stats {
+    gap: 8px;
+  }
+}
+
+/* ---------- User dialog: soft open / close ---------- */
+/* The backdrop's dim + blur ease in, then the dialog rises gently into place. */
+.app-shell .user-modal-backdrop {
+  animation: user-backdrop-in 320ms ease-out both;
+}
+.app-shell .user-modal-backdrop .user-modal {
+  animation: user-modal-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+.app-shell .user-modal-backdrop.is-closing {
+  animation: user-backdrop-out 200ms ease-in forwards;
+}
+.app-shell .user-modal-backdrop.is-closing .user-modal {
+  animation: user-modal-out 160ms ease-in forwards;
+}
+
+/* "from" only: animates toward the backdrop's normal dim + blur */
+@keyframes user-backdrop-in {
+  from {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
+}
+@keyframes user-backdrop-out {
+  to {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
+}
+@keyframes user-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+@keyframes user-modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .user-modal-backdrop,
+  .app-shell .user-modal-backdrop .user-modal {
+    animation: none;
+  }
+}

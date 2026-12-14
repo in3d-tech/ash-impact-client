@@ -174,24 +174,24 @@ import type { ReactNode } from "react";
 import GenerateModule from "./components/GenerateModule";
 import Library from "./components/Library";
 import Explore from "./components/Explore";
+import Users from "./components/Users";
 import Login from "./components/auth/Login";
+import type { Role } from "./components/auth/Login";
 import { useLibrary } from "./hooks/useLibrary";
 import Landing from "./components/Landing";
 import "./dashboard.css";
 
-type Section = "explore" | "mine";
+type Section = "explore" | "mine" | "users";
 type View = "create" | "library";
 
 const ALL = "all";
 const APP_NAME = "General & Emergency Mental Health Training"; // TODO: replace with your product name
 
-// TODO: replace with the real role from your auth (e.g. user.role === "admin")
-const IS_ADMIN = true;
-
-// Fixed tabs under the top bar
-const SECTIONS: { id: Section; label: string }[] = [
+// Fixed tabs under the top bar. adminOnly items are hidden for regular users.
+const SECTIONS: { id: Section; label: string; adminOnly?: boolean }[] = [
   { id: "explore", label: "Explore courses" },
   { id: "mine", label: "My courses" },
+  { id: "users", label: "Users", adminOnly: true },
 ];
 
 // Sidebar inside "My courses". adminOnly items are hidden for regular users.
@@ -269,6 +269,9 @@ function App() {
   const [view, setView] = useState<View>("library");
   const [folderId, setFolderId] = useState<string>(ALL);
   const [showLogin, setShowLogin] = useState(false);
+  // TEMPORARY: picked on the login screen. Replace with the real role from your auth.
+  const [role, setRole] = useState<Role>("user");
+  const isAdmin = role === "admin";
 
   // TODO: fill these from the server once liked / cart / notifications exist
   const likedCount = 0;
@@ -286,8 +289,9 @@ function App() {
     return (
       <Login
         onBack={() => setShowLogin(false)}
-        onLogin={(e) => {
+        onLogin={(e, r) => {
           setEmail(e);
+          setRole(r);
           setIsLoggedIn(true);
         }}
       />
@@ -298,12 +302,14 @@ function App() {
     setIsLoggedIn(false);
     setShowLogin(false); // back to the landing page
     setEmail("");
+    setRole("user");
     setSection("explore");
     setView("library");
     setFolderId(ALL);
   }
 
-  const navItems = NAV.filter((item) => !item.adminOnly || IS_ADMIN);
+  const sections = SECTIONS.filter((s) => !s.adminOnly || isAdmin);
+  const navItems = NAV.filter((item) => !item.adminOnly || isAdmin);
 
   // If the selected folder disappears after a refresh, fall back to "All"
   const activeFolder = lib.folders.find((f) => f.id === folderId);
@@ -361,6 +367,12 @@ function App() {
               {displayName.charAt(0).toUpperCase()}
             </span>
             <span className="topbar-email">{displayName}</span>
+            <span
+              className="role-pill"
+              title="Temporary: chosen at login for testing"
+            >
+              {isAdmin ? "Admin" : "Learner"}
+            </span>
             <button className="btn btn-ghost btn-sm" onClick={logout}>
               Log out
             </button>
@@ -368,7 +380,7 @@ function App() {
         </header>
 
         <nav className="course-tabs" aria-label="Courses">
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -386,6 +398,13 @@ function App() {
       <main className="content explore-page" hidden={section !== "explore"}>
         <Explore lib={lib} error={error} onRefresh={refresh} />
       </main>
+
+      {/* ---------- Users (admin only) ---------- */}
+      {isAdmin && (
+        <main className="content users-page" hidden={section !== "users"}>
+          <Users />
+        </main>
+      )}
 
       {/* ---------- My courses: the existing sidebar + library ----------
           Kept mounted (just hidden) so a script being written in
@@ -452,7 +471,7 @@ function App() {
         </aside>
 
         <main className="content">
-          {IS_ADMIN && (
+          {isAdmin && (
             <section hidden={view !== "create"}>
               <header className="app-header">
                 <h1 className="app-title">Create a training video</h1>

@@ -7,10 +7,96 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as
   | string
   | undefined;
 
+// TEMPORARY: until real roles come from your auth, the user picks one after logging in.
+export type Role = "admin" | "user";
+
 type LoginProps = {
-  onLogin: (email: string) => void;
+  onLogin: (email: string, role: Role) => void;
   onBack: () => void;
 };
+
+const BackArrow = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+    <path
+      d="M15 18l-6-6 6-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const ROLE_OPTIONS: { role: Role; title: string; text: string }[] = [
+  {
+    role: "admin",
+    title: "Log in as admin",
+    text: "Create training videos, manage the library and see users.",
+  },
+  {
+    role: "user",
+    title: "Log in as non-admin",
+    text: "Browse, buy and watch courses.",
+  },
+];
+
+// TEMPORARY step shown after Log in / Google. Remove once roles come from the server.
+function RolePicker({
+  email,
+  onPick,
+  onBack,
+}: {
+  email: string;
+  onPick: (role: Role) => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="lv login-page">
+      <main className="app auth login-card">
+        <button type="button" className="auth-back" onClick={onBack}>
+          <BackArrow />
+          <span>Back to log in</span>
+        </button>
+
+        <header className="app-header">
+          <h1 className="app-title">Choose a view</h1>
+          <p className="app-subtitle">
+            {email ? (
+              <>
+                Signed in as <strong>{email}</strong>.
+              </>
+            ) : (
+              "Pick which dashboard to open."
+            )}
+          </p>
+        </header>
+
+        <div className="temp-notice" role="note">
+          <span className="temp-badge">Temporary</span>
+          <p>
+            This choice is only here for testing. Later your role will come from
+            your account automatically and this step will be removed.
+          </p>
+        </div>
+
+        <div className="role-options">
+          {ROLE_OPTIONS.map((o) => (
+            <button
+              key={o.role}
+              type="button"
+              className="role-option"
+              onClick={() => onPick(o.role)}
+            >
+              <span className="role-option-title">{o.title}</span>
+              <span className="role-option-text">{o.text}</span>
+            </button>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
 
 function GoogleIcon() {
   return (
@@ -106,28 +192,31 @@ export default function Login({ onLogin, onBack }: LoginProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Set after a successful login; shows the (temporary) admin / non-admin choice
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     // TODO: replace with real authentication.
     // For now, any input (even empty) lets the user through.
-    onLogin(email);
+    setPendingEmail(email);
+  }
+
+  if (pendingEmail !== null) {
+    return (
+      <RolePicker
+        email={pendingEmail}
+        onBack={() => setPendingEmail(null)}
+        onPick={(role) => onLogin(pendingEmail, role)}
+      />
+    );
   }
 
   return (
     <div className="lv login-page">
       <main className="app auth login-card">
         <button type="button" className="auth-back" onClick={onBack}>
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path
-              d="M15 18l-6-6 6-6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <BackArrow />
           <span>Back to home</span>
         </button>
         <header className="app-header">
@@ -171,7 +260,7 @@ export default function Login({ onLogin, onBack }: LoginProps) {
 
           {GOOGLE_CLIENT_ID ? (
             <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-              <GoogleButton onLogin={onLogin} onError={setError} />
+              <GoogleButton onLogin={setPendingEmail} onError={setError} />
             </GoogleOAuthProvider>
           ) : (
             <GoogleButtonView
