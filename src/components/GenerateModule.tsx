@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import ScriptView from "./ScriptView";
 
-const API = "http://localhost:3000"; // "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
+const API = "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
 const BYPASS_PROMPT_GENERATION = false;
 const DEV_TEST_PROMPT = `an instructor and a student are cave diving underwater when a shark passes by and in panic, the student accidentally kicks up silt, reducing visibility and making it difficult to see the guideline. Please remix https://play.nesoi.ai/c48e9c32-0642-4eb1-affe-e10cf60479ec to create this scenario, ensuring the interaction focuses on the instructor guiding the student to remain calm, use touch contact, and follow proper procedures to safely navigate back to clearer water.`;
 // `an astronaut is having trouble getting back into his spaceship while on a "walk" to fix an outer part of the ship. Please remix https://play.nesoi.ai/c48e9c32-0642-4eb1-affe-e10cf60479ec to create it and base it on that`;
