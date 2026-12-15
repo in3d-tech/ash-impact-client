@@ -1,5 +1,5 @@
-import type { Folder, Video } from "../hooks/useLibrary";
-import type { CartItem } from "../hooks/useShop";
+import type { Folder, Video } from "../../hooks/useLibrary";
+import type { CartItem } from "../../hooks/useShop";
 
 /* ------------------------------------------------------------------
  * MOCK DATA, shared by the shop (Explore) and the Statistics page so

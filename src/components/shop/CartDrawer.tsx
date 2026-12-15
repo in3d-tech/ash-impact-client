@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useShop } from "../hooks/useShop";
-import type { CartItem } from "../hooks/useShop";
+import { useShop } from "../../hooks/useShop";
+import type { CartItem } from "../../hooks/useShop";
 import { fmtMoney } from "./courseData";
 import { CartIcon, CheckIcon } from "./ShopBits";
 
@@ -26,7 +26,9 @@ function Drawer() {
   // Play the close animation, then unmount
   useEffect(() => {
     if (!closing) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     const t = window.setTimeout(closeCart, reduce ? 0 : CLOSE_MS);
     return () => window.clearTimeout(t);
   }, [closing, closeCart]);
@@ -64,7 +66,12 @@ function Drawer() {
         if (e.target === e.currentTarget) requestClose();
       }}
     >
-      <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+      <aside
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-title"
+      >
         <header className="drawer-head">
           <h2 id="cart-title">Your cart</h2>
           {status !== "done" && <span className="count">{cart.length}</span>}
@@ -127,7 +134,9 @@ function Drawer() {
                       </span>
                     )}
                   </span>
-                  <span className="cart-item-price">{fmtMoney(item.price)}</span>
+                  <span className="cart-item-price">
+                    {fmtMoney(item.price)}
+                  </span>
                   <button
                     type="button"
                     className="cart-remove"
@@ -149,10 +158,16 @@ function Drawer() {
               <span>Total</span>
               <strong>{fmtMoney(cartTotal)}</strong>
             </div>
-            <button className="btn" onClick={pay} disabled={status === "paying"}>
+            <button
+              className="btn"
+              onClick={pay}
+              disabled={status === "paying"}
+            >
               {status === "paying" ? "Processing…" : "Checkout"}
             </button>
-            <p className="cart-note">Sample checkout: no payment is taken yet.</p>
+            <p className="cart-note">
+              Sample checkout: no payment is taken yet.
+            </p>
           </footer>
         )}
       </aside>
