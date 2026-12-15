@@ -80,7 +80,7 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
     setSelected(v);
   };
 
-  const API = "http://localhost:3000";
+  const API = "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
 
   async function post(path: string, body: object) {
     const res = await fetch(`${API}${path}`, {
@@ -93,6 +93,9 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
   }
 
   async function editVideo() {
+    confirm(
+      "This route is currently down due to maintenance, editing videos will be back up shortly",
+    );
     try {
       await post("/api/library/edit", {
         videoId: "1",

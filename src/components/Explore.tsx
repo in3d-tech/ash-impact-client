@@ -1,5 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import type { LibraryData, Video } from "../hooks/useLibrary";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { LibraryData } from "../hooks/useLibrary";
+import { useShop } from "../hooks/useShop";
+import { buildCourses, fmtMoney, fmtNum, toCartItem } from "./shop/courseData";
+import type { CourseStats } from "./shop/courseData";
+import ShopCourseDialog from "./shop/ShopCourseDialog";
+import {
+  CartIcon,
+  CheckIcon,
+  HeartIcon,
+  LikeButton,
+  Stars,
+} from "./shop/ShopBits";
 
 interface Props {
   lib: LibraryData;
@@ -7,46 +18,143 @@ interface Props {
   onRefresh: () => void;
 }
 
-export default function Explore({ lib, error, onRefresh }: Props) {
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Video | null>(null);
+type SortKey = "popular" | "rating" | "price-asc" | "price-desc" | "title";
+const SORTS: { id: SortKey; label: string }[] = [
+  { id: "popular", label: "Most popular" },
+  { id: "rating", label: "Highest rated" },
+  { id: "price-asc", label: "Price: low to high" },
+  { id: "price-desc", label: "Price: high to low" },
+  { id: "title", label: "A–Z" },
+];
+const COMPARE: Record<SortKey, (a: CourseStats, b: CourseStats) => number> = {
+  popular: (a, b) => b.purchases - a.purchases,
+  rating: (a, b) => b.rating - a.rating || b.ratingCount - a.ratingCount,
+  "price-asc": (a, b) => a.price - b.price || b.purchases - a.purchases,
+  "price-desc": (a, b) => b.price - a.price || b.purchases - a.purchases,
+  title: (a, b) => a.title.localeCompare(b.title),
+};
 
-  // Look up a video's folder (shown as a small category label on each card)
-  const folders = useMemo(
-    () => new Map(lib.folders.map((f) => [f.id, f])),
-    [lib.folders],
+export default function Explore({ lib, error, onRefresh }: Props) {
+  const shop = useShop();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all"); // "all" or a folder id
+  const [sort, setSort] = useState<SortKey>("popular");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const closeDetails = useCallback(() => setSelectedKey(null), []);
+
+  const courses = useMemo(
+    () => buildCourses(lib.videos, lib.folders),
+    [lib.videos, lib.folders],
   );
 
-  // Matches the title or the folder name; every word must match
-  const filtered = useMemo(() => {
-    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) return lib.videos;
-    return lib.videos.filter((v: any) => {
-      const text = `${v.title || "(untitled)"} ${
-        folders.get(v.folder_id)?.name ?? ""
-      }`.toLowerCase();
-      return terms.every((t) => text.includes(t));
-    });
-  }, [lib.videos, folders, query]);
+  // Top 3 sellers get a "Bestseller" badge (only once there are a few courses)
+  const bestsellers = useMemo(() => {
+    if (courses.length < 4) return new Set<string>();
+    return new Set(
+      [...courses]
+        .sort(COMPARE.popular)
+        .slice(0, 3)
+        .map((c) => c.key),
+    );
+  }, [courses]);
 
-  // Close the player with Escape
-  useEffect(() => {
-    if (!selected) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
+  // Category chips: folders that have at least one course
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of courses) {
+      if (!c.folder) continue;
+      const id = String(c.folder.id);
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return lib.folders
+      .filter((f) => counts.has(String(f.id)))
+      .map((f) => ({
+        id: String(f.id),
+        name: f.name,
+        color: f.color,
+        count: counts.get(String(f.id))!,
+      }));
+  }, [courses, lib.folders]);
+
+  const activeCategory = categories.find((c) => c.id === category) ?? null;
+  const likedOnly = shop.likedOnly;
+  const { isLiked } = shop;
+
+  // Filter by liked / category, then by search (every word must match), then sort
+  const visible = useMemo(() => {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return courses
+      .filter((c) => {
+        if (likedOnly) {
+          if (!isLiked(c.key)) return false;
+        } else if (
+          activeCategory &&
+          String(c.folder?.id) !== activeCategory.id
+        ) {
+          return false;
+        }
+        const text = `${c.title} ${c.folder?.name ?? ""}`.toLowerCase();
+        return terms.every((t) => text.includes(t));
+      })
+      .sort(COMPARE[sort]);
+  }, [courses, query, sort, likedOnly, isLiked, activeCategory]);
+
+  const selected = courses.find((c) => c.key === selectedKey) ?? null;
+
+  // "More in this category" for the details dialog (falls back to top rated)
+  const related = useMemo(() => {
+    if (!selected) return { label: "", list: [] as CourseStats[] };
+    const others = courses.filter((c) => c.key !== selected.key);
+    const same = selected.folder
+      ? others.filter((c) => c.folder?.id === selected.folder!.id)
+      : [];
+    const list = (same.length ? same : others).sort(COMPARE.rating).slice(0, 3);
+    return {
+      label: same.length
+        ? `More in ${selected.folder!.name}`
+        : "You might also like",
+      list,
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [selected]);
+  }, [courses, selected]);
+
+  // Hide the "added to cart" toast after a few seconds
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const quickAdd = (c: CourseStats) => {
+    shop.addToCart(toCartItem(c));
+    setToast(c.title);
+  };
+
+  const pickCategory = (id: string) => {
+    shop.setLikedOnly(false);
+    setCategory(id);
+  };
+
+  const heading = likedOnly
+    ? "Liked courses"
+    : query
+      ? "Results"
+      : (activeCategory?.name ?? "All courses");
 
   return (
     <div className="explore">
       <header className="app-header">
         <h1 className="app-title">Explore courses</h1>
         <p className="app-subtitle">
-          Browse every training video and find the right one for your team.
+          Find the right training for your team. Select a course to see the
+          details.
         </p>
       </header>
+
+      <p className="mock-note" role="note">
+        Prices, ratings and other numbers are sample data. Course titles are
+        real; the rest will come from the server once it's connected.
+      </p>
 
       <div className="search explore-search">
         <svg
@@ -82,12 +190,67 @@ export default function Explore({ lib, error, onRefresh }: Props) {
         )}
       </div>
 
+      {courses.length > 0 && (
+        <div className="shop-chips" role="group" aria-label="Filter courses">
+          <button
+            type="button"
+            className="shop-chip"
+            aria-pressed={!likedOnly && !activeCategory}
+            onClick={() => pickCategory("all")}
+          >
+            All <span className="shop-chip-count">{courses.length}</span>
+          </button>
+          <button
+            type="button"
+            className="shop-chip"
+            aria-pressed={likedOnly}
+            onClick={() => shop.setLikedOnly(!likedOnly)}
+          >
+            <HeartIcon size={14} filled={likedOnly} />
+            Liked <span className="shop-chip-count">{shop.liked.length}</span>
+          </button>
+          {categories.map((c, idx: number) => {
+            if (idx > 1) return null;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                className="shop-chip"
+                aria-pressed={!likedOnly && activeCategory?.id === c.id}
+                onClick={() => pickCategory(c.id)}
+              >
+                <span
+                  className="folder-dot"
+                  style={{ background: c.color }}
+                  aria-hidden="true"
+                />
+                <span dir="auto">{c.name}</span>
+                <span className="shop-chip-count">{c.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="section-head">
         <h2>
-          <span>{query ? "Results" : "All courses"}</span>
-          <span className="count">{filtered.length}</span>
+          <span dir="auto">{heading}</span>
+          <span className="count">{visible.length}</span>
         </h2>
         <div className="head-actions">
+          <label className="stat-sort">
+            <span>Sort</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+            >
+              {SORTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             className="btn btn-ghost btn-sm"
             onClick={onRefresh}
@@ -102,84 +265,126 @@ export default function Explore({ lib, error, onRefresh }: Props) {
         <p className="error">{error || lib.lastError}</p>
       )}
 
-      <ul className="video-grid">
-        {filtered.map((v: any) => {
-          const folder = folders.get(v.folder_id);
+      <ul className="shop-grid">
+        {visible.map((c) => {
+          const owned = shop.isOwned(c.key);
+          const inCart = shop.inCart(c.key);
           return (
-            <li key={v.id ?? v.url}>
-              <button className="video-card" onClick={() => setSelected(v)}>
-                <span className="thumb">
-                  {v.thumbnail_url && (
-                    <img src={v.thumbnail_url} alt="" loading="lazy" />
-                  )}
-                  <span className="play-badge" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="18"
-                      height="18"
-                      fill="currentColor"
-                    >
-                      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
-                    </svg>
+            <li key={c.key}>
+              <article className={`shop-card${owned ? " is-owned" : ""}`}>
+                <button
+                  type="button"
+                  className="shop-card-main"
+                  onClick={() => setSelectedKey(c.key)}
+                  aria-haspopup="dialog"
+                >
+                  <span className="shop-thumb">
+                    {c.video.thumbnail_url && (
+                      <img src={c.video.thumbnail_url} alt="" loading="lazy" />
+                    )}
+                    <span className="shop-badges">
+                      {owned ? (
+                        <span className="shop-badge is-owned">Owned</span>
+                      ) : (
+                        bestsellers.has(c.key) && (
+                          <span className="shop-badge">Bestseller</span>
+                        )
+                      )}
+                    </span>
+                    <span className="shop-length">{c.lengthMinutes} min</span>
                   </span>
-                </span>
-                <span className="card-title" dir="auto">
-                  {v.title || "(untitled)"}
-                </span>
-                {folder && (
-                  <span className="card-meta" dir="auto">
-                    <span
-                      className="folder-dot"
-                      style={{ background: folder.color }}
-                      aria-hidden="true"
-                    />
-                    {folder.name}
+                  <span className="shop-card-body">
+                    {c.folder && (
+                      <span className="card-meta" dir="auto">
+                        <span
+                          className="folder-dot"
+                          style={{ background: c.folder.color }}
+                          aria-hidden="true"
+                        />
+                        {c.folder.name}
+                      </span>
+                    )}
+                    <span className="shop-card-title" dir="auto">
+                      {c.title}
+                    </span>
+                    <span className="shop-rating">
+                      <strong>{c.rating.toFixed(1)}</strong>
+                      <Stars rating={c.rating} />
+                      <span className="shop-rating-count">
+                        ({fmtNum(c.ratingCount)})
+                      </span>
+                    </span>
+                    <span className="shop-price">
+                      {owned ? "In your courses" : fmtMoney(c.price)}
+                    </span>
                   </span>
+                </button>
+
+                <LikeButton
+                  courseKey={c.key}
+                  title={c.title}
+                  className="shop-like"
+                />
+
+                {!owned && (
+                  <button
+                    type="button"
+                    className={`shop-quick-add${inCart ? " is-in-cart" : ""}`}
+                    onClick={() => (inCart ? shop.openCart() : quickAdd(c))}
+                    aria-label={
+                      inCart
+                        ? `${c.title} is in your cart. View cart`
+                        : `Add ${c.title} to cart`
+                    }
+                  >
+                    {inCart ? <CheckIcon size={14} /> : <CartIcon size={14} />}
+                    {inCart ? "In cart" : "Add"}
+                  </button>
                 )}
-              </button>
+              </article>
             </li>
           );
         })}
       </ul>
 
-      {!lib.videos.length && <p className="empty">No courses yet.</p>}
-      {!!lib.videos.length && !filtered.length && (
-        <p className="empty">No courses match “{query}”.</p>
+      {!courses.length && <p className="empty">No courses yet.</p>}
+      {!!courses.length && !visible.length && (
+        <p className="empty">
+          {likedOnly && !shop.liked.length
+            ? "You haven't liked any courses yet. Tap the heart on a course to save it here."
+            : query
+              ? `No courses match “${query}”.`
+              : "No courses here yet."}
+        </p>
       )}
 
       {selected && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
-          }}
-        >
-          <div className="player" role="dialog" aria-modal="true">
-            <div className="player-bar">
-              <h3>{selected.title || "(untitled)"}</h3>
-              <div className="player-actions">
-                <a
-                  className="btn btn-ghost btn-sm"
-                  href={selected.playUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open in new tab
-                </a>
-                <button
-                  className="btn btn-sm"
-                  onClick={() => setSelected(null)}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-            <iframe
-              title={selected.title || "Video"}
-              src={selected.playUrl}
-              allow="microphone; camera; autoplay; fullscreen"
-            />
-          </div>
+        <ShopCourseDialog
+          course={selected}
+          isBestseller={bestsellers.has(selected.key)}
+          related={related.list}
+          relatedLabel={related.label}
+          onSelect={setSelectedKey}
+          onClose={closeDetails}
+        />
+      )}
+
+      {toast && (
+        <div className="shop-toast" role="status">
+          <CheckIcon />
+          <span className="shop-toast-text" dir="auto">
+            Added “{toast}” to your cart
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              setToast(null);
+              shop.openCart();
+            }}
+          >
+            View cart
+          </button>
         </div>
       )}
     </div>
