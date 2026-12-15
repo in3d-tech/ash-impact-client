@@ -318,7 +318,7 @@ function App() {
                   We'll build an interactive video they can practise with.
                 </p>
               </header>
-              <GenerateModule />
+              <GenerateModule videos={lib.videos} />
             </section>
           )}
 

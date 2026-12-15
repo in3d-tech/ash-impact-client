@@ -1,11 +1,33 @@
 import { useState, useRef, useEffect } from "react";
 import ScriptView from "./ScriptView";
 
-const API = "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
+const API = "http://localhost:3000"; // "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
 const BYPASS_PROMPT_GENERATION = false;
 const DEV_TEST_PROMPT = `an instructor and a student are cave diving underwater when a shark passes by and in panic, the student accidentally kicks up silt, reducing visibility and making it difficult to see the guideline. Please remix https://play.nesoi.ai/c48e9c32-0642-4eb1-affe-e10cf60479ec to create this scenario, ensuring the interaction focuses on the instructor guiding the student to remain calm, use touch contact, and follow proper procedures to safely navigate back to clearer water.`;
 // `an astronaut is having trouble getting back into his spaceship while on a "walk" to fix an outer part of the ship. Please remix https://play.nesoi.ai/c48e9c32-0642-4eb1-affe-e10cf60479ec to create it and base it on that`;
 //  "A person hiking in the mountains finds an injured skier";
+
+const sampleBasisVideos = [
+  "6b0d479aa8db39d68ba7000f",
+  "6b1f97a70ff94e892717bc74",
+  "6b1140d8dd75ad5db5cd137e",
+];
+
+/* ---------- Sample video lookup ----------
+   Pulls the title + thumbnail for each sample id out of the library.
+   Adjust the field names below if your video objects use different ones. */
+
+type SampleVideo = { id: string; title: string; thumbnail: string | null };
+
+function toSample(id: string, videos: any[]): SampleVideo {
+  const v = videos.find((x) => (x.id ?? x._id) === id);
+  return {
+    id,
+    title: v?.title ?? v?.name ?? "Untitled module",
+    thumbnail:
+      v?.thumbnail ?? v?.thumbnail_url ?? v?.thumbnailUrl ?? v?.poster ?? null,
+  };
+}
 
 function listen(
   jobId: string,
@@ -37,11 +59,10 @@ function listen(
   };
 }
 
-export default function GenerateModule() {
+export default function GenerateModule({ videos = [] }: { videos?: any[] }) {
   const [topic, setTopic] = useState("");
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<"prompt" | "video">("prompt");
-  // const [generatedPrompt, setGeneratedPrompt] = useState<string | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [video, setVideo] = useState<any>(null);
   const [error, setError] = useState<any>(null);
@@ -50,18 +71,28 @@ export default function GenerateModule() {
     BYPASS_PROMPT_GENERATION ? DEV_TEST_PROMPT : null,
   );
   const [sent, setSent] = useState(false);
+
+  // Style picker overlay (shown after pressing "send", before the script is written)
+  const [showPicker, setShowPicker] = useState(false);
+  const [selectedBasis, setSelectedBasis] = useState<string | null>(null);
+
   const previewRef = useRef<HTMLPreElement>(null);
+
+  const samples = sampleBasisVideos.map((id) => toSample(id, videos));
 
   useEffect(() => {
     const el = previewRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [streamText]);
 
-  // Modal: close on Escape and lock background scrolling while it's open
+  // Modals: close on Escape and lock background scrolling while one is open
+  const anyModalOpen = showPrompt || showPicker;
   useEffect(() => {
-    if (!showPrompt) return;
+    if (!anyModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowPrompt(false);
+      if (e.key !== "Escape") return;
+      setShowPrompt(false);
+      setShowPicker(false);
     };
     document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
@@ -70,7 +101,7 @@ export default function GenerateModule() {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [showPrompt]);
+  }, [anyModalOpen]);
 
   async function post(path: string, body: object) {
     const res = await fetch(`${API}${path}`, {
@@ -82,40 +113,46 @@ export default function GenerateModule() {
     return (await res.json()).jobId as string;
   }
 
-  async function generatePrompt() {
+  // "send" now opens the picker instead of generating straight away
+  function openPicker() {
+    if (busy || !topic.trim()) return;
+    setSelectedBasis(null);
+    setShowPicker(true);
+  }
+
+  function confirmPicker(basisVideoId: string | null) {
+    setShowPicker(false);
+    generatePrompt(basisVideoId);
+  }
+
+  async function generatePrompt(basisVideoId: string | null) {
     setBusy(true);
     setPhase("prompt");
     setError(null);
     setGeneratedPrompt(null);
     setShowPrompt(false);
     setStreamText(""); // reset the live text for a new run
-    console.log("in 1");
     try {
-      const jobId = await post("/api/prompts", { topic });
+      const jobId = await post("/api/prompts", { topic, basisVideoId });
       listen(
         jobId,
         (data) => {
           if (data.status === "completed") {
             setGeneratedPrompt(data.prompt);
-            console.log("in 2");
           } else {
-            console.log("in 3");
             setError(data.error || "Prompt generation failed");
           }
           setBusy(false);
         },
         (m) => {
-          console.log("in 4");
           setError(m);
           setBusy(false);
         },
         (d) => {
-          console.log("in 5");
           setStreamText((t) => (d.type === "snapshot" ? d.text : t + d.text));
         },
       );
     } catch (err: any) {
-      console.log("in 6");
       setError(err.message);
       setBusy(false);
     }
@@ -125,9 +162,7 @@ export default function GenerateModule() {
     setBusy(true);
     setPhase("video");
     setError(null);
-    console.log("in generated prompt creation");
     const promptRemix = `${generatedPrompt}- double check any videos created are animated well, with relevant information. Please remix https://play.nesoi.ai/863638af-8d2f-4072-929f-bc160dd76366 to create it and base it on that`;
-    console.log(promptRemix);
     try {
       await post("/api/videos", {
         topic,
@@ -147,6 +182,8 @@ export default function GenerateModule() {
     setError(null);
     setGeneratedPrompt(BYPASS_PROMPT_GENERATION ? DEV_TEST_PROMPT : null);
     setShowPrompt(false);
+    setShowPicker(false);
+    setSelectedBasis(null);
     setPhase("prompt");
     setSent(false);
   }
@@ -166,7 +203,7 @@ export default function GenerateModule() {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !busy && topic.trim()) generatePrompt();
+            if (e.key === "Enter") openPicker();
           }}
           placeholder="e.g. Responding to a disclosure of domestic abuse"
           disabled={busy}
@@ -180,12 +217,13 @@ export default function GenerateModule() {
           <button
             className="btn"
             disabled={busy || !topic.trim()}
-            onClick={generatePrompt}
+            onClick={openPicker}
           >
             {busy && phase === "prompt" ? "Writing…" : "send"}
           </button>
         )}
       </div>
+
       {busy && (
         <div className="working" role="status" aria-live="polite">
           <div className="working-head">
@@ -250,6 +288,92 @@ export default function GenerateModule() {
             <button className="btn btn-ghost btn-sm" onClick={reset}>
               Create another
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Style picker overlay ---------- */}
+      {showPicker && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowPicker(false);
+          }}
+        >
+          <div
+            className="modal basis-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="basis-modal-title"
+            aria-describedby="basis-modal-desc"
+          >
+            <header className="modal-head">
+              <h2 id="basis-modal-title">Choose a starting style</h2>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowPicker(false)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="modal-body">
+              <p id="basis-modal-desc" className="basis-intro">
+                For the best results, pick an existing module for Nessa to model
+                yours on. She'll follow its structure, pacing and look. Or skip
+                this step and Nessa will design something a little more
+                original.
+              </p>
+
+              <ul className="basis-grid" role="list">
+                {samples.map((s) => {
+                  const selected = selectedBasis === s.id;
+                  return (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        className="basis-card"
+                        aria-pressed={selected}
+                        onClick={() => setSelectedBasis(selected ? null : s.id)}
+                      >
+                        <span className="basis-thumb">
+                          {s.thumbnail ? (
+                            <img src={s.thumbnail} alt="" loading="lazy" />
+                          ) : (
+                            <span className="basis-thumb-empty" />
+                          )}
+                          {selected && (
+                            <span className="basis-check" aria-hidden="true">
+                              ✓
+                            </span>
+                          )}
+                        </span>
+                        <span className="basis-title" dir="auto">
+                          {s.title}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <footer className="basis-actions">
+              <button
+                className="btn btn-ghost"
+                onClick={() => confirmPicker(null)}
+              >
+                Skip, create something new
+              </button>
+              <button
+                className="btn"
+                disabled={!selectedBasis}
+                onClick={() => confirmPicker(selectedBasis)}
+              >
+                Use this style
+              </button>
+            </footer>
           </div>
         </div>
       )}
