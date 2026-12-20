@@ -1,17 +1,21 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
+import { authApi } from "../../api/auth";
+import type { User } from "../../api/auth";
 import "../../landing/landing.css";
 import "./login-styles.css";
+
+export type { Role, User } from "../../api/auth";
+
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as
   | string
   | undefined;
 
-// TEMPORARY: until real roles come from your auth, the user picks one after logging in.
-export type Role = "admin" | "user";
+type Mode = "login" | "signup";
 
 type LoginProps = {
-  onLogin: (email: string, role: Role) => void;
+  onLogin: (user: User) => void;
   onBack: () => void;
 };
 
@@ -27,76 +31,6 @@ const BackArrow = () => (
     />
   </svg>
 );
-
-const ROLE_OPTIONS: { role: Role; title: string; text: string }[] = [
-  {
-    role: "admin",
-    title: "Log in as admin",
-    text: "Create training videos, manage the library and see users.",
-  },
-  {
-    role: "user",
-    title: "Log in as non-admin",
-    text: "Browse, buy and watch courses.",
-  },
-];
-
-// TEMPORARY step shown after Log in / Google. Remove once roles come from the server.
-function RolePicker({
-  email,
-  onPick,
-  onBack,
-}: {
-  email: string;
-  onPick: (role: Role) => void;
-  onBack: () => void;
-}) {
-  return (
-    <div className="lv login-page">
-      <main className="app auth login-card">
-        <button type="button" className="auth-back" onClick={onBack}>
-          <BackArrow />
-          <span>Back to log in</span>
-        </button>
-
-        <header className="app-header">
-          <h1 className="app-title">Choose a view</h1>
-          <p className="app-subtitle">
-            {email ? (
-              <>
-                Signed in as <strong>{email}</strong>.
-              </>
-            ) : (
-              "Pick which dashboard to open."
-            )}
-          </p>
-        </header>
-
-        <div className="temp-notice" role="note">
-          <span className="temp-badge">Temporary</span>
-          <p>
-            This choice is only here for testing. Later your role will come from
-            your account automatically and this step will be removed.
-          </p>
-        </div>
-
-        <div className="role-options">
-          {ROLE_OPTIONS.map((o) => (
-            <button
-              key={o.role}
-              type="button"
-              className="role-option"
-              onClick={() => onPick(o.role)}
-            >
-              <span className="role-option-title">{o.title}</span>
-              <span className="role-option-text">{o.text}</span>
-            </button>
-          ))}
-        </div>
-      </main>
-    </div>
-  );
-}
 
 function GoogleIcon() {
   return (
@@ -124,16 +58,18 @@ function GoogleIcon() {
 function GoogleButtonView({
   onClick,
   busy,
+  disabled,
 }: {
   onClick: () => void;
   busy?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       className="btn-google"
       onClick={onClick}
-      disabled={busy}
+      disabled={busy || disabled}
     >
       <GoogleIcon />
       <span>{busy ? "Signing in…" : "Continue with Google"}</span>
@@ -145,26 +81,21 @@ function GoogleButtonView({
 function GoogleButton({
   onLogin,
   onError,
+  disabled,
 }: {
-  onLogin: (email: string) => void;
+  onLogin: (user: User) => void;
   onError: (m: string | null) => void;
+  disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
 
   const start = useGoogleLogin({
     onSuccess: async (token) => {
       try {
-        const res = await fetch(
-          "https://www.googleapis.com/oauth2/v3/userinfo",
-          {
-            headers: { Authorization: `Bearer ${token.access_token}` },
-          },
-        );
-        if (!res.ok) throw new Error();
-        const info = await res.json();
-        onLogin(info.email ?? "");
-      } catch {
-        onError("Couldn't read your Google account. Please try again.");
+        // The server checks this token with Google, then finds or creates the user.
+        onLogin(await authApi.google(token.access_token));
+      } catch (e) {
+        onError((e as Error).message);
         setBusy(false);
       }
     },
@@ -179,6 +110,7 @@ function GoogleButton({
   return (
     <GoogleButtonView
       busy={busy}
+      disabled={disabled}
       onClick={() => {
         onError(null);
         setBusy(true);
@@ -189,27 +121,36 @@ function GoogleButton({
 }
 
 export default function Login({ onLogin, onBack }: LoginProps) {
+  const [mode, setMode] = useState<Mode>("login");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  // Set after a successful login; shows the (temporary) admin / non-admin choice
-  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    // TODO: replace with real authentication.
-    // For now, any input (even empty) lets the user through.
-    setPendingEmail(email);
+  const isSignup = mode === "signup";
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError(null);
+    setPassword("");
   }
 
-  if (pendingEmail !== null) {
-    return (
-      <RolePicker
-        email={pendingEmail}
-        onBack={() => setPendingEmail(null)}
-        onPick={(role) => onLogin(pendingEmail, role)}
-      />
-    );
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const user = isSignup
+        ? await authApi.signup({ firstName, lastName, email, phone, password })
+        : await authApi.login(email, password);
+      onLogin(user);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
   }
 
   return (
@@ -220,18 +161,50 @@ export default function Login({ onLogin, onBack }: LoginProps) {
           <span>Back to home</span>
         </button>
         <header className="app-header">
-          <h1 className="app-title">Log in</h1>
+          <h1 className="app-title">{isSignup ? "Create your account" : "Log in"}</h1>
           <p className="app-subtitle">
-            Sign in to create and view your training videos.
+            {isSignup
+              ? "Sign up to start creating and watching training videos."
+              : "Sign in to create and view your training videos."}
           </p>
         </header>
 
         <form className="auth-form" onSubmit={handleSubmit}>
+          {isSignup && (
+            <div className="field-row">
+              <div className="field">
+                <label htmlFor="firstName">First name</label>
+                <input
+                  id="firstName"
+                  type="text"
+                  required
+                  maxLength={50}
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="lastName">Last name</label>
+                <input
+                  id="lastName"
+                  type="text"
+                  required
+                  maxLength={50}
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
           <div className="field">
             <label htmlFor="email">Email</label>
             <input
               id="email"
               type="email"
+              required
               autoComplete="email"
               placeholder="you@company.com"
               value={email}
@@ -239,19 +212,45 @@ export default function Login({ onLogin, onBack }: LoginProps) {
             />
           </div>
 
+          {isSignup && (
+            <div className="field">
+              <label htmlFor="phone">Phone number</label>
+              <input
+                id="phone"
+                type="tel"
+                required
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="050-123-4567 or +1 415 555 0132"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+          )}
+
           <div className="field">
             <label htmlFor="password">Password</label>
             <input
               id="password"
               type="password"
-              autoComplete="current-password"
+              required
+              minLength={isSignup ? 8 : undefined}
+              maxLength={72}
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              placeholder={isSignup ? "At least 8 characters" : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
 
-          <button type="submit" className="btn auth-submit">
-            Log in
+          <button type="submit" className="btn auth-submit" disabled={busy}>
+            {busy
+              ? isSignup
+                ? "Creating account…"
+                : "Logging in…"
+              : isSignup
+                ? "Create account"
+                : "Log in"}
           </button>
 
           <div className="auth-divider" role="separator">
@@ -260,12 +259,12 @@ export default function Login({ onLogin, onBack }: LoginProps) {
 
           {GOOGLE_CLIENT_ID ? (
             <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-              <GoogleButton onLogin={setPendingEmail} onError={setError} />
+              <GoogleButton onLogin={onLogin} onError={setError} disabled={busy} />
             </GoogleOAuthProvider>
           ) : (
             <GoogleButtonView
               onClick={() =>
-                setError("Google sign-in isn't set up yet. Use Log in above.")
+                setError("Google sign-in isn't set up yet. Use your email above.")
               }
             />
           )}
@@ -276,15 +275,28 @@ export default function Login({ onLogin, onBack }: LoginProps) {
             </p>
           )}
 
-          <button
-            type="button"
-            className="link-btn"
-            onClick={() => {
-              // TODO: hook up password reset
-            }}
-          >
-            Forgot password?
-          </button>
+          <p className="auth-switch">
+            {isSignup ? "Already have an account?" : "New here?"}{" "}
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => switchMode(isSignup ? "login" : "signup")}
+            >
+              {isSignup ? "Log in" : "Create an account"}
+            </button>
+          </p>
+
+          {!isSignup && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                // TODO: hook up password reset (needs an email provider)
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
         </form>
       </main>
     </div>

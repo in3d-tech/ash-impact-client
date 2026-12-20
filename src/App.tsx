@@ -1,18 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import GenerateModule from "./components/GenerateModule";
+import CreateCourses from "./components/CreateCourses";
 import Library from "./components/Library";
 import Explore from "./components/Explore";
 import Users from "./components/Users";
 import Statistics from "./components/Statistics";
 import Login from "./components/auth/Login";
-import type { Role } from "./components/auth/Login";
+import { authApi } from "./api/auth";
+import { initShop, resetShop, useShop } from "./hooks/useShop";
+import CartDrawer from "./components/shop/CartDrawer";
+import type { User } from "./api/auth";
 import { useLibrary } from "./hooks/useLibrary";
 import Landing from "./components/Landing";
 import "./dashboard.css";
 
-type Section = "explore" | "mine" | "stats" | "users";
-type View = "create" | "library";
+type Section = "explore" | "mine" | "create" | "stats" | "users";
+type View = "library";
 
 const ALL = "all";
 const APP_NAME = "General & Emergency Mental Health Training"; // TODO: replace with your product name
@@ -21,13 +24,14 @@ const APP_NAME = "General & Emergency Mental Health Training"; // TODO: replace 
 const SECTIONS: { id: Section; label: string; adminOnly?: boolean }[] = [
   { id: "explore", label: "Explore courses" },
   { id: "mine", label: "My courses" },
+  { id: "create", label: "Create courses", adminOnly: true },
   { id: "stats", label: "Statistics", adminOnly: true },
   { id: "users", label: "Users", adminOnly: true },
 ];
 
 // Sidebar inside "My courses". adminOnly items are hidden for regular users.
+// (Creating courses moved to its own "Create courses" tab.)
 const NAV: { id: View; label: string; adminOnly?: boolean }[] = [
-  { id: "create", label: "Create prompt", adminOnly: true },
   { id: "library", label: "Library" },
 ];
 
@@ -94,46 +98,54 @@ function IconButton({
 }
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [email, setEmail] = useState("");
+  // null = logged out. Comes from the server (role included).
+  const [user, setUser] = useState<User | null>(null);
+  // True until we've asked the server whether a session cookie already exists
+  const [checkingSession, setCheckingSession] = useState(true);
   const [section, setSection] = useState<Section>("explore");
   const [view, setView] = useState<View>("library");
   const [folderId, setFolderId] = useState<string>(ALL);
   const [showLogin, setShowLogin] = useState(false);
-  // TEMPORARY: picked on the login screen. Replace with the real role from your auth.
-  const [role, setRole] = useState<Role>("user");
-  const isAdmin = role === "admin";
+  const isAdmin = user?.role === "admin";
 
-  // TODO: fill these from the server once liked / cart / notifications exist
-  const likedCount = 0;
-  const cartCount = 0;
+  // Stay logged in across page reloads
+  useEffect(() => {
+    authApi
+      .me()
+      .then(setUser)
+      .catch(() => setUser(null))
+      .finally(() => setCheckingSession(false));
+  }, []);
+
+  // Likes / cart / purchased come with the user from the server
+  const shop = useShop();
+  useEffect(() => {
+    if (user) initShop(user);
+    else resetShop();
+  }, [user]);
+
+  const likedCount = shop.liked.length;
+  const cartCount = shop.cart.length;
+  // TODO: fill from the server once notifications exist
   const notificationCount = 0;
 
   const { lib, error, refresh } = useLibrary();
 
-  if (!isLoggedIn) {
+  if (checkingSession) return null; // brief; avoids flashing the landing page
+
+  if (!user) {
     if (!showLogin) {
       return (
         <Landing appName={APP_NAME} onLoginClick={() => setShowLogin(true)} />
       );
     }
-    return (
-      <Login
-        onBack={() => setShowLogin(false)}
-        onLogin={(e, r) => {
-          setEmail(e);
-          setRole(r);
-          setIsLoggedIn(true);
-        }}
-      />
-    );
+    return <Login onBack={() => setShowLogin(false)} onLogin={setUser} />;
   }
 
   function logout() {
-    setIsLoggedIn(false);
+    authApi.logout(); // forgets the saved token
+    setUser(null);
     setShowLogin(false); // back to the landing page
-    setEmail("");
-    setRole("user");
     setSection("explore");
     setView("library");
     setFolderId(ALL);
@@ -154,7 +166,7 @@ function App() {
   const countFor = (id: string) =>
     lib.videos.filter((v) => v.folder_id === id).length;
 
-  const displayName = email || "Guest";
+  const displayName = user.name || user.email;
 
   return (
     <div className="app-shell">
@@ -169,7 +181,8 @@ function App() {
                 label="Liked"
                 count={likedCount}
                 onClick={() => {
-                  // TODO: open liked courses
+                  setSection("explore");
+                  shop.setLikedOnly(true);
                 }}
               >
                 <HeartIcon />
@@ -177,9 +190,7 @@ function App() {
               <IconButton
                 label="Cart"
                 count={cartCount}
-                onClick={() => {
-                  // TODO: open cart
-                }}
+                onClick={shop.openCart}
               >
                 <CartIcon />
               </IconButton>
@@ -198,12 +209,7 @@ function App() {
               {displayName.charAt(0).toUpperCase()}
             </span>
             <span className="topbar-email">{displayName}</span>
-            <span
-              className="role-pill"
-              title="Temporary: chosen at login for testing"
-            >
-              {isAdmin ? "Admin" : "Learner"}
-            </span>
+            <span className="role-pill">{isAdmin ? "Admin" : "Learner"}</span>
             <button className="btn btn-ghost btn-sm" onClick={logout}>
               Log out
             </button>
@@ -244,9 +250,15 @@ function App() {
         </main>
       )}
 
-      {/* ---------- My courses: the existing sidebar + library ----------
-          Kept mounted (just hidden) so a script being written in
-          "Create prompt" isn't lost when switching tabs. */}
+      {/* ---------- Create courses (admin only): own sidebar, same layout as My courses ----------
+          Kept mounted (just hidden) so a script being written isn't lost when switching tabs. */}
+      {isAdmin && (
+        <div className="shell" hidden={section !== "create"}>
+          <CreateCourses videos={lib.videos} />
+        </div>
+      )}
+
+      {/* ---------- My courses: the existing sidebar + library ---------- */}
       <div className="shell" hidden={section !== "mine"}>
         <aside className="sidebar">
           <nav aria-label="My courses">
@@ -309,19 +321,6 @@ function App() {
         </aside>
 
         <main className="content">
-          {isAdmin && (
-            <section hidden={view !== "create"}>
-              <header className="app-header">
-                <h1 className="app-title">Create a training video</h1>
-                <p className="app-subtitle">
-                  Describe a difficult situation your team needs to prepare for.
-                  We'll build an interactive video they can practise with.
-                </p>
-              </header>
-              <GenerateModule videos={lib.videos} />
-            </section>
-          )}
-
           <section hidden={view !== "library"}>
             <Library
               lib={lib}
@@ -332,6 +331,9 @@ function App() {
           </section>
         </main>
       </div>
+
+      {/* Slide-in cart; opens when anything calls shop.openCart() */}
+      <CartDrawer />
     </div>
   );
 }

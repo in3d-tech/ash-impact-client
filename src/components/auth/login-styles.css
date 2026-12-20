@@ -321,66 +321,38 @@
   transform: translateX(-2px);
 }
 
-/* ---------- TEMPORARY: admin / non-admin picker ---------- */
-.login-page .temp-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 20px;
-  padding: 12px 14px;
-  border: 1px dashed color-mix(in oklab, var(--ember) 55%, transparent);
-  border-radius: var(--radius);
-  background: color-mix(in oklab, var(--ember) 7%, var(--card));
-  color: var(--foreground);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-.login-page .temp-notice p {
-  margin: 0;
-}
-.login-page .temp-badge {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--gradient-ember);
-  color: var(--ink-deep);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.login-page .role-options {
+/* ---------- Sign up: first + last name side by side ---------- */
+.field-row {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.login-page .role-option {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) + 4px);
-  background: var(--card);
-  color: var(--foreground);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    transform 0.15s;
+@media (max-width: 400px) {
+  .field-row {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
 }
-.login-page .role-option:hover {
-  border-color: var(--ember);
-  background: var(--surface-warm);
-  transform: translateY(-1px);
-}
-.login-page .role-option-title {
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.login-page .role-option-text {
-  color: var(--muted-foreground);
+
+/* ---------- Log in / Sign up switch ---------- */
+.auth-switch {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
   font-size: 0.8125rem;
+}
+.login-page .auth-switch {
+  color: var(--muted-foreground);
+}
+.login-page .auth-switch .link-btn {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.login-page .btn.auth-submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+  transform: none;
 }

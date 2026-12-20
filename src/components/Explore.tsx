@@ -40,6 +40,8 @@ export default function Explore({ lib, error, onRefresh }: Props) {
   const [category, setCategory] = useState("all"); // "all" or a folder id
   const [sort, setSort] = useState<SortKey>("popular");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // "Purchased" chip: only courses this user owns
+  const [ownedOnly, setOwnedOnly] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const closeDetails = useCallback(() => setSelectedKey(null), []);
 
@@ -78,16 +80,20 @@ export default function Explore({ lib, error, onRefresh }: Props) {
   }, [courses, lib.folders]);
 
   const activeCategory = categories.find((c) => c.id === category) ?? null;
+  // Liked and Purchased are mutually exclusive; Liked wins if both are set
   const likedOnly = shop.likedOnly;
-  const { isLiked } = shop;
+  const purchasedOnly = ownedOnly && !likedOnly;
+  const { isLiked, isOwned } = shop;
 
-  // Filter by liked / category, then by search (every word must match), then sort
+  // Filter by liked / purchased / category, then by search (every word must match), then sort
   const visible = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     return courses
       .filter((c) => {
         if (likedOnly) {
           if (!isLiked(c.key)) return false;
+        } else if (purchasedOnly) {
+          if (!isOwned(c.key)) return false;
         } else if (
           activeCategory &&
           String(c.folder?.id) !== activeCategory.id
@@ -98,7 +104,16 @@ export default function Explore({ lib, error, onRefresh }: Props) {
         return terms.every((t) => text.includes(t));
       })
       .sort(COMPARE[sort]);
-  }, [courses, query, sort, likedOnly, isLiked, activeCategory]);
+  }, [
+    courses,
+    query,
+    sort,
+    likedOnly,
+    purchasedOnly,
+    isLiked,
+    isOwned,
+    activeCategory,
+  ]);
 
   const selected = courses.find((c) => c.key === selectedKey) ?? null;
 
@@ -132,12 +147,15 @@ export default function Explore({ lib, error, onRefresh }: Props) {
 
   const pickCategory = (id: string) => {
     shop.setLikedOnly(false);
+    setOwnedOnly(false);
     setCategory(id);
   };
 
   const heading = likedOnly
     ? "Liked courses"
-    : query
+    : purchasedOnly
+      ? "Purchased courses"
+      : query
       ? "Results"
       : (activeCategory?.name ?? "All courses");
 
@@ -195,7 +213,7 @@ export default function Explore({ lib, error, onRefresh }: Props) {
           <button
             type="button"
             className="shop-chip"
-            aria-pressed={!likedOnly && !activeCategory}
+            aria-pressed={!likedOnly && !purchasedOnly && !activeCategory}
             onClick={() => pickCategory("all")}
           >
             All <span className="shop-chip-count">{courses.length}</span>
@@ -204,10 +222,26 @@ export default function Explore({ lib, error, onRefresh }: Props) {
             type="button"
             className="shop-chip"
             aria-pressed={likedOnly}
-            onClick={() => shop.setLikedOnly(!likedOnly)}
+            onClick={() => {
+              setOwnedOnly(false);
+              shop.setLikedOnly(!likedOnly);
+            }}
           >
             <HeartIcon size={14} filled={likedOnly} />
             Liked <span className="shop-chip-count">{shop.liked.length}</span>
+          </button>
+          <button
+            type="button"
+            className="shop-chip"
+            aria-pressed={purchasedOnly}
+            onClick={() => {
+              shop.setLikedOnly(false);
+              setOwnedOnly(!purchasedOnly);
+            }}
+          >
+            <CheckIcon size={14} />
+            Purchased{" "}
+            <span className="shop-chip-count">{shop.courses.length}</span>
           </button>
           {categories.map((c, idx: number) => {
             if (idx > 1) return null;
@@ -216,7 +250,9 @@ export default function Explore({ lib, error, onRefresh }: Props) {
                 key={c.id}
                 type="button"
                 className="shop-chip"
-                aria-pressed={!likedOnly && activeCategory?.id === c.id}
+                aria-pressed={
+                  !likedOnly && !purchasedOnly && activeCategory?.id === c.id
+                }
                 onClick={() => pickCategory(c.id)}
               >
                 <span
@@ -263,6 +299,16 @@ export default function Explore({ lib, error, onRefresh }: Props) {
 
       {(error || lib.lastError) && (
         <p className="error">{error || lib.lastError}</p>
+      )}
+
+      {/* A like / cart change the server rejected (it has been undone) */}
+      {shop.error && !shop.cartOpen && (
+        <p className="error" role="alert">
+          {shop.error}{" "}
+          <button type="button" className="link-btn" onClick={shop.clearError}>
+            Dismiss
+          </button>
+        </p>
       )}
 
       <ul className="shop-grid">
@@ -352,7 +398,9 @@ export default function Explore({ lib, error, onRefresh }: Props) {
         <p className="empty">
           {likedOnly && !shop.liked.length
             ? "You haven't liked any courses yet. Tap the heart on a course to save it here."
-            : query
+            : purchasedOnly && !shop.courses.length
+              ? "You haven't bought any courses yet. Courses you buy will show up here."
+              : query
               ? `No courses match “${query}”.`
               : "No courses here yet."}
         </p>

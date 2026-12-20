@@ -1,0 +1,56 @@
+/* "Create courses" tab (admin). Layout and sidebar come from the shared
+   .shell / .sidebar / .nav-item / .content styles used by "My courses";
+   this file only styles the pending list. */
+
+.app-shell .pending-intro {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* Rows reuse .row-list / .row-id / .row-name / .row-meta from the admin pages,
+   but aren't clickable, so they get their own non-button wrapper */
+.app-shell .pending-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+}
+
+.app-shell .pending-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gradient-ember);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--ember) 50%, transparent);
+  animation: pending-pulse 1.8s ease-in-out infinite;
+}
+@keyframes pending-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--ember) 0%, transparent);
+  }
+}
+
+.app-shell .pending-status {
+  justify-self: end;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--ember-deep);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 560px) {
+  .app-shell .pending-row {
+    padding: 12px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .pending-dot {
+    animation: none;
+  }
+}
