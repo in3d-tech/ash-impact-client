@@ -5,7 +5,10 @@ import type { GeneratedCourse } from "../api/courses";
 const POLL_MS = 60_000; // generation takes 15–30 min, so once a minute is plenty
 
 function timeAgo(iso: string) {
-  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  const mins = Math.max(
+    0,
+    Math.round((Date.now() - new Date(iso).getTime()) / 60000),
+  );
   if (mins < 1) return "just now";
   if (mins < 60) return `${mins} min ago`;
   const hrs = Math.floor(mins / 60);
@@ -42,7 +45,9 @@ export default function PendingCourses() {
       <div className="section-head">
         <h2>
           <span>Pending courses</span>
-          <span className="count">{courses.length}</span>
+          <span className="count">
+            {courses?.length ? courses?.length : "error with length check this"}
+          </span>
         </h2>
         <div className="head-actions">
           <button
