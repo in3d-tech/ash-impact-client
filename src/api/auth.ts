@@ -23,7 +23,7 @@ export type SignupInput = {
 
 // Your server's address, e.g. http://localhost:3000 in dev and the deployed URL on Vercel.
 // If your other API calls already use a different env var, use that one here instead.
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ""; // "http://localhost:3000"; // (import.meta.env.VITE_API_URL as string | undefined) ?? "";
+const API_URL = (import.meta.env.API_URL as string | undefined) ?? ""; // "http://localhost:3000"; // (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
 /* ---------- Token storage ---------- */
 
