@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { useShop } from "../../hooks/useShop";
-import type { CartItem } from "../../hooks/useShop";
-import { fmtMoney } from "./courseData";
-import { CartIcon, CheckIcon } from "./ShopBits";
+import { useShop } from "../hooks/useShop";
+import type { CartItem } from "../hooks/useShop";
+import { fmtMoney } from "./shop/courseData";
+import { CartIcon, CheckIcon } from "./shop/ShopBits";
 
 // Keep in sync with the drawer close animation in dashboard.css ("Cart drawer")
 const CLOSE_MS = 200;
@@ -115,7 +115,7 @@ function Drawer() {
             </div>
           ) : (
             <ul className="cart-items">
-              {cart.map((item) => (
+              {cart.map((item: any) => (
                 <li key={item.key} className="cart-item">
                   <span className="shop-related-thumb">
                     {item.thumbnail && <img src={item.thumbnail} alt="" />}
