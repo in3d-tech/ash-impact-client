@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Folder, LibraryData, Video } from "../hooks/useLibrary";
+import { apiFetch } from "../api/client";
 
 type EditableVideo = Video & {
   folderName?: string;
@@ -11,9 +12,16 @@ interface Props {
   error: string | null;
   onRefresh: () => void;
   folder: Folder | null; // null = All
+  canEdit?: boolean; // admins only: the edit route is admin-only
 }
 
-export default function Library({ lib, error, onRefresh, folder }: Props) {
+export default function Library({
+  lib,
+  error,
+  onRefresh,
+  folder,
+  canEdit = false,
+}: Props) {
   const [selected, setSelected] = useState<Video | null>(null);
   const [query, setQuery] = useState("");
   const [editMode, setEditMode] = useState(false);
@@ -23,36 +31,71 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
   const [showVideo, setShowVideo] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [changeRequest, setChangeRequest] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const openEditor = (v: EditableVideo) => {
     setEditing(v);
     setDraftTitle(v.title || "");
     setChangeRequest("");
+    setSaveError(null);
     setEditingTitle(false);
     setShowVideo(false);
     setPlaying(false);
   };
 
   const closeEditor = () => {
+    if (saving) return; // don't lose track of a request that's still sending
     setEditing(null);
+    setSaveError(null);
     setEditingTitle(false);
     setShowVideo(false);
     setPlaying(false);
   };
 
-  const handleSave = () => {
-    if (!editing) return;
-    // TODO: send to server
-    console.log("Save video edits:", {
-      id: editing.id,
-      title: draftTitle,
-      changes: changeRequest,
-    });
-    closeEditor();
+  // Sends the edit to Nessa via the server; it then shows under Pending courses
+  const handleSave = async () => {
+    if (!editing || saving) return;
+
+    const edit = changeRequest.trim();
+    const title = draftTitle.trim();
+    const titleChanged = !!title && title !== (editing.title || "");
+
+    if (!edit && !titleChanged) {
+      setSaveError("Describe the changes you'd like, or change the title.");
+      return;
+    }
+    if (!editing.id) {
+      setSaveError(
+        "This video has no ID yet, so it can't be edited. Try Refresh.",
+      );
+      return;
+    }
+
+    setSaving(true);
+    setSaveError(null);
     try {
-      editVideo();
-    } catch {
-      console.log("error edit");
+      await apiFetch<{ jobId: string }>("/api/library/edit", {
+        method: "POST",
+        body: JSON.stringify({
+          videoId: editing.id,
+          edit,
+          title: titleChanged ? title : undefined,
+        }),
+      });
+      setNotice(
+        `Edit sent for “${editing.title || "(untitled)"}”. It can take 15–30 minutes; ` +
+          `you can follow it under Create courses → Pending courses.`,
+      );
+      setSaving(false);
+      setEditing(null);
+      setEditingTitle(false);
+      setShowVideo(false);
+      setPlaying(false);
+    } catch (e) {
+      setSaveError((e as Error).message || "Could not send the edit.");
+      setSaving(false);
     }
   };
 
@@ -72,39 +115,15 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
     });
   }, [inFolder, query]);
 
+  const inEditMode = canEdit && editMode;
+
   const handleVideoClick = (v: Video | any) => {
-    if (editMode) {
+    if (inEditMode) {
       openEditor(v);
       return;
     }
     setSelected(v);
   };
-
-  const API = "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
-
-  async function post(path: string, body: object) {
-    const res = await fetch(`${API}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error("Failed to start");
-    return (await res.json()).jobId as string;
-  }
-
-  async function editVideo() {
-    confirm(
-      "This route is currently down due to maintenance, editing videos will be back up shortly",
-    );
-    try {
-      await post("/api/library/edit", {
-        videoId: "1",
-        edit: "this is the edit",
-      });
-    } catch (e) {
-      console.log(e);
-    }
-  }
 
   return (
     <div>
@@ -119,13 +138,15 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
               Updated {new Date(lib.updatedAt).toLocaleString()}
             </span>
           )}
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setEditMode((m) => !m)}
-            aria-pressed={editMode}
-          >
-            {editMode ? "Done editing" : "Edit mode"}
-          </button>
+          {canEdit && (
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setEditMode((m) => !m)}
+              aria-pressed={editMode}
+            >
+              {editMode ? "Done editing" : "Edit mode"}
+            </button>
+          )}
           <button
             className="btn btn-ghost btn-sm"
             onClick={onRefresh}
@@ -138,6 +159,32 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
 
       {(error || lib.lastError) && (
         <p className="error">{error || lib.lastError}</p>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            margin: "0 0 16px",
+            padding: "10px 14px",
+            borderRadius: 10,
+            background: "color-mix(in oklab, #22c55e 12%, transparent)",
+          }}
+        >
+          <span style={{ flex: 1 }} dir="auto">
+            {notice}
+          </span>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss"
+          >
+            ✕
+          </button>
+        </div>
       )}
 
       {inFolder.length > 0 && (
@@ -180,10 +227,10 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
         {filtered.map((v: any) => (
           <li key={v.id ?? v.url}>
             <button
-              className={`video-card${editMode ? " editing" : ""}`}
+              className={`video-card${inEditMode ? " editing" : ""}`}
               onClick={() => handleVideoClick(v)}
               style={
-                editMode
+                inEditMode
                   ? {
                       outline: "3px solid #f97316",
                       outlineOffset: "-3px",
@@ -234,11 +281,19 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
             <div className="player-bar">
               <h3>Edit video</h3>
               <div className="player-actions">
-                <button className="btn btn-ghost btn-sm" onClick={closeEditor}>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={closeEditor}
+                  disabled={saving}
+                >
                   Cancel
                 </button>
-                <button className="btn btn-sm" onClick={handleSave}>
-                  Save
+                <button
+                  className="btn btn-sm"
+                  onClick={handleSave}
+                  disabled={saving}
+                >
+                  {saving ? "Sending…" : "Send edit"}
                 </button>
               </div>
             </div>
@@ -303,8 +358,15 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
                   dir="auto"
                   placeholder="e.g. Shorten the intro and add a section on emergency procedures"
                   style={{ resize: "vertical" }}
+                  disabled={saving}
                 />
               </label>
+
+              {saveError && (
+                <p className="error" role="alert" style={{ margin: 0 }}>
+                  {saveError}
+                </p>
+              )}
 
               <dl
                 style={{

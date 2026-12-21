@@ -327,6 +327,7 @@ function App() {
               error={error}
               onRefresh={refresh}
               folder={activeFolder ?? null}
+              canEdit={isAdmin}
             />
           </section>
         </main>

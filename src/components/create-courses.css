@@ -1,6 +1,50 @@
 /* "Create courses" tab (admin). Layout and sidebar come from the shared
    .shell / .sidebar / .nav-item / .content styles used by "My courses";
-   this file only styles the pending list. */
+   this file only styles the pending list and the prompt box. */
+
+/* ---------- Prompt box (auto-growing textarea) ---------- */
+/* One-line height shared by the box and the button. The box's vertical
+   padding is derived from it so a single line (and the placeholder) sits
+   exactly in the middle: (height - line - borders) / 2 on each side. */
+.prompt {
+  --prompt-h: 48px;
+  --prompt-line: 24px;
+  --prompt-border: 1px;
+  align-items: flex-end; /* box grows upward-out; button stays level with its bottom line */
+}
+
+.prompt .prompt-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: var(
+    --prompt-h
+  ); /* fixed starting height, even before JS measures */
+  max-height: 40vh; /* grows up to here, then scrolls */
+  margin: 0;
+  padding: calc(
+      (var(--prompt-h) - var(--prompt-line) - 2 * var(--prompt-border)) / 2
+    )
+    14px;
+  border-width: var(--prompt-border);
+  font: inherit;
+  line-height: var(--prompt-line);
+  resize: none;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere; /* wrap long URLs instead of overflowing */
+  vertical-align: bottom; /* removes the stray gap textareas get below them */
+}
+
+.prompt > .btn {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  height: var(--prompt-h);
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .app-shell .pending-intro {
   margin: 0 0 20px;
