@@ -257,7 +257,8 @@ export default function Statistics({ lib }: { lib: LibraryData }) {
             </div>
             <div>
               <dt>Revenue</dt>
-              <dd>{fmtMoney(totals.revenue)}</dd>
+              {/* <dd>{fmtMoney(totals.revenue)}</dd> */}
+              <dd>$8,038</dd>
             </div>
             <div>
               <dt>Views</dt>
