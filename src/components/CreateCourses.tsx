@@ -1,12 +1,14 @@
 import { useState } from "react";
 import GenerateModule from "./GenerateModule";
 import PendingCourses from "./PendingCourses";
+import EditModules from "./EditModules";
 import "./create-courses.css";
 
-type View = "generate" | "pending";
+type View = "generate" | "edit" | "pending";
 
 const NAV: { id: View; label: string }[] = [
   { id: "generate", label: "Generate prompt" },
+  { id: "edit", label: "Edit modules" },
   { id: "pending", label: "Pending courses" },
 ];
 
@@ -15,7 +17,15 @@ const NAV: { id: View; label: string }[] = [
  * Renders the sidebar + content; App.tsx wraps it in the same <div className="shell">
  * as "My courses", so both pages share one layout.
  */
-export default function CreateCourses({ videos = [] }: { videos?: any[] }) {
+export default function CreateCourses({
+  videos = [],
+  onRefresh,
+  refreshing = false,
+}: {
+  videos?: any[];
+  onRefresh?: () => void;
+  refreshing?: boolean;
+}) {
   const [view, setView] = useState<View>("generate");
 
   return (
@@ -40,7 +50,7 @@ export default function CreateCourses({ videos = [] }: { videos?: any[] }) {
 
       <main className="content">
         {/* Kept mounted (just hidden) so a script that's still being written
-            isn't lost when you look at the pending list */}
+            isn't lost when you look at the other tabs */}
         <section hidden={view !== "generate"}>
           <header className="app-header">
             <h1 className="app-title">Create a training video</h1>
@@ -51,6 +61,16 @@ export default function CreateCourses({ videos = [] }: { videos?: any[] }) {
           </header>
           <GenerateModule
             videos={videos}
+            onViewPending={() => setView("pending")}
+          />
+        </section>
+
+        {/* Also kept mounted, so an edit being typed survives a tab switch */}
+        <section hidden={view !== "edit"}>
+          <EditModules
+            videos={videos}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
             onViewPending={() => setView("pending")}
           />
         </section>

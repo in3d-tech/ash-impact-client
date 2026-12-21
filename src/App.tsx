@@ -254,7 +254,11 @@ function App() {
           Kept mounted (just hidden) so a script being written isn't lost when switching tabs. */}
       {isAdmin && (
         <div className="shell" hidden={section !== "create"}>
-          <CreateCourses videos={lib.videos} />
+          <CreateCourses
+            videos={lib.videos}
+            onRefresh={refresh}
+            refreshing={lib.refreshing}
+          />
         </div>
       )}
 
@@ -327,7 +331,6 @@ function App() {
               error={error}
               onRefresh={refresh}
               folder={activeFolder ?? null}
-              canEdit={isAdmin}
             />
           </section>
         </main>

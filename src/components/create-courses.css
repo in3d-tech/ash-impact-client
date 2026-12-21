@@ -88,9 +88,94 @@
   text-transform: uppercase;
 }
 
+/* ---------- Edit modules list ---------- */
+.app-shell .edit-list {
+  margin-top: 16px;
+}
+
+/* Whole row is the click target */
+.app-shell .edit-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.app-shell .edit-row:hover {
+  background: color-mix(in oklab, var(--ember) 7%, transparent);
+}
+.app-shell .edit-row:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: -2px;
+}
+
+.app-shell .edit-row .row-id {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.app-shell .edit-row .row-name,
+.app-shell .edit-row .row-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .edit-thumb {
+  flex-shrink: 0;
+  width: 64px;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--muted) 20%, transparent);
+}
+.app-shell .edit-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.app-shell .edit-cta {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--ember-deep);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.app-shell .edit-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in oklab, #22c55e 12%, transparent);
+}
+.app-shell .edit-notice > span {
+  flex: 1;
+  min-width: 12rem;
+}
+
 @media (max-width: 560px) {
-  .app-shell .pending-row {
+  .app-shell .pending-row,
+  .app-shell .edit-row {
     padding: 12px 14px;
+  }
+  .app-shell .edit-thumb,
+  .app-shell .edit-row .row-meta-sub {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
