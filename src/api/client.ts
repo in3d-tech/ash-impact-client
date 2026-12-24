@@ -1,6 +1,6 @@
 import { authFetch } from "./auth";
 
-export const API = "http://localhost:3000"; // "https://ash-impact-server.onrender.com";
+export const API = "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
 
 /**
  * Calls our server with the login token (via authFetch in auth.ts) and returns the JSON.
