@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Video } from "../hooks/useLibrary";
 import { apiFetch } from "../api/client";
+import { refreshNotifications } from "../hooks/useNotifications";
 
 type EditableVideo = Video & {
   folderName?: string | null;
@@ -113,6 +114,7 @@ export default function EditModules({
           title: titleChanged ? title : undefined,
         }),
       });
+      refreshNotifications(); // shows it under the bell right away
       setNotice(
         `Edit sent for “${editing.title || "(untitled)"}”. It can take 15–30 minutes.`,
       );

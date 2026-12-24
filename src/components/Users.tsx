@@ -1,140 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
+import { fetchUsers } from "../api/admin";
+import type { AdminUser } from "../api/admin";
+import { useAdminData } from "../hooks/useAdminData";
 import SoftModal from "./SoftModal";
+import { fmtDate, fmtMoney } from "./shop/courseData";
 
-type Purchase = {
-  title: string;
-  purchasedAt: string; // ISO date
-  price: number;
-  progress: number; // 0–100
-};
+const displayName = (u: AdminUser) => u.name || u.email;
 
-type MockUser = {
-  id: string;
-  name: string;
-  email: string;
-  joinedAt: string; // ISO date
-  purchases: Purchase[];
-};
-
-// TODO: replace with real users from the server
-const MOCK_USERS: MockUser[] = [
-  {
-    id: "u1",
-    name: "Noa Levi",
-    email: "noa.levi@example.com",
-    joinedAt: "2026-03-02",
-    purchases: [
-      {
-        title: "Psychological First Aid",
-        purchasedAt: "2026-03-04",
-        price: 49,
-        progress: 100,
-      },
-      {
-        title: "Managing Stress at Work",
-        purchasedAt: "2026-05-18",
-        price: 79,
-        progress: 64,
-      },
-      {
-        title: "De-escalation in a Crisis",
-        purchasedAt: "2026-09-10",
-        price: 59,
-        progress: 12,
-      },
-    ],
-  },
-  {
-    id: "u2",
-    name: "Daniel Cohen",
-    email: "daniel.cohen@example.com",
-    joinedAt: "2026-06-21",
-    purchases: [
-      {
-        title: "Responding to a Disclosure of Domestic Abuse",
-        purchasedAt: "2026-06-22",
-        price: 69,
-        progress: 88,
-      },
-    ],
-  },
-  {
-    id: "u3",
-    name: "Maya Friedman",
-    email: "maya.f@example.com",
-    joinedAt: "2026-01-15",
-    purchases: [
-      {
-        title: "Trauma-Informed Care Basics",
-        purchasedAt: "2026-01-16",
-        price: 39,
-        progress: 100,
-      },
-      {
-        title: "Supporting Colleagues After a Critical Incident",
-        purchasedAt: "2026-02-28",
-        price: 59,
-        progress: 100,
-      },
-      {
-        title: "Psychological First Aid",
-        purchasedAt: "2026-04-07",
-        price: 49,
-        progress: 45,
-      },
-      {
-        title: "Panic Attacks: What to Do in the Moment",
-        purchasedAt: "2026-11-30",
-        price: 29,
-        progress: 0,
-      },
-    ],
-  },
-  {
-    id: "u4",
-    name: "Omar Haddad",
-    email: "omar.haddad@example.com",
-    joinedAt: "2026-10-05",
-    purchases: [
-      {
-        title: "De-escalation in a Crisis",
-        purchasedAt: "2026-10-06",
-        price: 59,
-        progress: 30,
-      },
-      {
-        title: "Managing Stress at Work",
-        purchasedAt: "2026-10-06",
-        price: 79,
-        progress: 5,
-      },
-    ],
-  },
-  {
-    id: "u5",
-    name: "Sarah Klein",
-    email: "sarah.klein@example.com",
-    joinedAt: "2026-12-01",
-    purchases: [],
-  },
-];
-
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-
-const fmtMoney = (n: number) =>
-  new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(n);
-
-const totalSpent = (u: MockUser) =>
-  u.purchases.reduce((sum, p) => sum + p.price, 0);
+const totalSpent = (u: AdminUser) =>
+  u.courses.reduce((sum, c) => sum + c.price, 0);
 
 const coursesLabel = (n: number) => `${n} ${n === 1 ? "course" : "courses"}`;
 
@@ -142,7 +16,7 @@ function UserDetails({
   user,
   onClose,
 }: {
-  user: MockUser;
+  user: AdminUser;
   onClose: () => void;
 }) {
   return (
@@ -153,11 +27,11 @@ function UserDetails({
       header={
         <div className="user-head">
           <span className="user-avatar" aria-hidden="true">
-            {user.name.charAt(0).toUpperCase()}
+            {displayName(user).charAt(0).toUpperCase()}
           </span>
           <div className="row-id">
             <h2 id="user-modal-title" className="row-name" dir="auto">
-              {user.name}
+              {displayName(user)}
             </h2>
             <span className="row-sub">{user.email}</span>
           </div>
@@ -167,11 +41,11 @@ function UserDetails({
       <dl className="user-stats">
         <div>
           <dt>Joined</dt>
-          <dd>{fmtDate(user.joinedAt)}</dd>
+          <dd>{fmtDate(user.createdAt)}</dd>
         </div>
         <div>
           <dt>Courses</dt>
-          <dd>{user.purchases.length}</dd>
+          <dd>{user.courses.length}</dd>
         </div>
         <div>
           <dt>Spent</dt>
@@ -181,34 +55,17 @@ function UserDetails({
 
       <h3 className="user-courses-title">Courses bought</h3>
 
-      {user.purchases.length ? (
+      {user.courses.length ? (
         <ul className="user-courses">
-          {user.purchases.map((p) => (
-            <li key={p.title} className="user-course">
+          {user.courses.map((p) => (
+            <li key={p.key} className="user-course">
               <div className="user-course-info">
                 <span className="user-course-title" dir="auto">
                   {p.title}
                 </span>
                 <span className="user-course-meta">
-                  Bought {fmtDate(p.purchasedAt)} · {fmtMoney(p.price)}
-                </span>
-              </div>
-              <div
-                className="user-progress"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={p.progress}
-                aria-label={`${p.title} progress`}
-              >
-                <span className="user-progress-track">
-                  <span
-                    className="user-progress-fill"
-                    style={{ width: `${p.progress}%` }}
-                  />
-                </span>
-                <span className="user-progress-label">
-                  {p.progress === 100 ? "Completed" : `${p.progress}%`}
+                  {p.purchasedAt && `Bought ${fmtDate(p.purchasedAt)} · `}
+                  {fmtMoney(p.price)}
                 </span>
               </div>
             </li>
@@ -221,21 +78,24 @@ function UserDetails({
   );
 }
 
-export default function Users() {
+export default function Users({ active }: { active: boolean }) {
+  // `active` is true while this tab is open
+  const { data: users, error, retry } = useAdminData(fetchUsers, active);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const selected = MOCK_USERS.find((u) => u.id === selectedId) ?? null;
+  const selected = users?.find((u) => u.id === selectedId) ?? null;
   const closeDetails = useCallback(() => setSelectedId(null), []);
 
   const filtered = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) return MOCK_USERS;
-    return MOCK_USERS.filter((u) => {
-      const text = `${u.name} ${u.email}`.toLowerCase();
+    if (!users) return [];
+    if (!terms.length) return users;
+    return users.filter((u) => {
+      const text = `${displayName(u)} ${u.email}`.toLowerCase();
       return terms.every((t) => text.includes(t));
     });
-  }, [query]);
+  }, [users, query]);
 
   return (
     <div className="users">
@@ -247,10 +107,18 @@ export default function Users() {
         </p>
       </header>
 
-      <p className="mock-note" role="note">
-        Showing sample data. Real users will appear here once the server is
-        connected.
-      </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}{" "}
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={retry}
+          >
+            Try again
+          </button>
+        </p>
+      )}
 
       <div className="search explore-search">
         <svg
@@ -303,20 +171,20 @@ export default function Users() {
               aria-haspopup="dialog"
             >
               <span className="user-avatar" aria-hidden="true">
-                {u.name.charAt(0).toUpperCase()}
+                {displayName(u).charAt(0).toUpperCase()}
               </span>
               <span className="row-id">
                 <span className="row-name" dir="auto">
-                  {u.name}
+                  {displayName(u)}
                 </span>
                 <span className="row-sub">{u.email}</span>
               </span>
               <span className="row-meta">
                 <span className="row-meta-main">
-                  {coursesLabel(u.purchases.length)}
+                  {coursesLabel(u.courses.length)}
                 </span>
                 <span className="row-meta-sub">
-                  Joined {fmtDate(u.joinedAt)}
+                  Joined {fmtDate(u.createdAt)}
                 </span>
               </span>
               <svg
@@ -338,7 +206,12 @@ export default function Users() {
         ))}
       </ul>
 
-      {!filtered.length && <p className="empty">No users match “{query}”.</p>}
+      {!users && !error && <p className="empty">Loading users…</p>}
+      {users && !filtered.length && (
+        <p className="empty">
+          {query ? `No users match “${query}”.` : "No users yet."}
+        </p>
+      )}
 
       {selected && <UserDetails user={selected} onClose={closeDetails} />}
     </div>

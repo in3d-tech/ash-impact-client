@@ -9,6 +9,8 @@ import Login from "./components/auth/Login";
 import { authApi } from "./api/auth";
 import { initShop, resetShop, useShop } from "./hooks/useShop";
 import CartDrawer from "./components/shop/CartDrawer";
+import NotificationBell from "./components/topbar/NotificationBell";
+import UserMenu from "./components/topbar/UserMenu";
 import type { User } from "./api/auth";
 import { useLibrary } from "./hooks/useLibrary";
 import Landing from "./components/Landing";
@@ -59,12 +61,6 @@ const CartIcon = () => (
     <circle cx="9" cy="20" r="1.3" />
     <circle cx="18" cy="20" r="1.3" />
     <path d="M2.5 3.5h2.6l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1l1.7-6.8H6" />
-  </svg>
-);
-const BellIcon = () => (
-  <svg {...svgProps}>
-    <path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.5 6 9Z" />
-    <path d="M10.3 20.5a1.9 1.9 0 0 0 3.4 0" />
   </svg>
 );
 
@@ -126,8 +122,6 @@ function App() {
 
   const likedCount = shop.liked.length;
   const cartCount = shop.cart.length;
-  // TODO: fill from the server once notifications exist
-  const notificationCount = 0;
 
   const { lib, error, refresh } = useLibrary();
 
@@ -194,20 +188,10 @@ function App() {
               >
                 <CartIcon />
               </IconButton>
-              <IconButton
-                label="Notifications"
-                count={notificationCount}
-                onClick={() => {
-                  // TODO: open notifications
-                }}
-              >
-                <BellIcon />
-              </IconButton>
+              <NotificationBell />
             </div>
 
-            <span className="avatar" aria-hidden="true">
-              {displayName.charAt(0).toUpperCase()}
-            </span>
+            <UserMenu name={displayName} />
             <span className="topbar-email">{displayName}</span>
             <span className="role-pill">{isAdmin ? "Admin" : "Learner"}</span>
             <button className="btn btn-ghost btn-sm" onClick={logout}>
@@ -239,14 +223,14 @@ function App() {
       {/* ---------- Statistics (admin only) ---------- */}
       {isAdmin && (
         <main className="content stats-page" hidden={section !== "stats"}>
-          <Statistics lib={lib} />
+          <Statistics lib={lib} active={section === "stats"} />
         </main>
       )}
 
       {/* ---------- Users (admin only) ---------- */}
       {isAdmin && (
         <main className="content users-page" hidden={section !== "users"}>
-          <Users />
+          <Users active={section === "users"} />
         </main>
       )}
 

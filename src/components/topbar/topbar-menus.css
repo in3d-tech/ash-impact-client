@@ -1,0 +1,145 @@
+/* Dropdowns in the top bar: notifications and the user menu.
+   Colours come from the variables in dashboard.css. */
+
+/* Keeps open dropdowns above the course tabs below the bar */
+.app-shell .app-top .topbar.topbar {
+  position: relative;
+  z-index: 1;
+}
+
+.app-shell .topbar-menu {
+  position: relative;
+}
+/* The padding bridges the gap, so the menu stays open while the mouse moves down to it */
+.app-shell .topbar-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  padding-top: 8px;
+}
+.app-shell .topbar-card {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 12px);
+  background: var(--bg, #fff);
+  color: var(--fg, #1a1a1a);
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.3);
+}
+
+/* ---------- User menu ---------- */
+
+.app-shell .avatar-btn {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.app-shell .user-menu {
+  min-width: 180px;
+  padding: 6px;
+  list-style: none;
+}
+.app-shell .user-menu-item {
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: pointer;
+}
+.app-shell .user-menu-item:hover,
+.app-shell .user-menu-item:focus-visible {
+  background: color-mix(in oklab, currentColor 8%, transparent);
+}
+
+/* ---------- Notifications ---------- */
+
+.app-shell .notif-card {
+  width: 340px;
+  overflow: hidden;
+}
+.app-shell .notif-heading {
+  margin: 0;
+  padding: 14px 16px 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.app-shell .notif-list {
+  max-height: min(420px, 60vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.app-shell .notif {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.app-shell .notif.is-unread {
+  background: color-mix(in oklab, currentColor 6%, transparent);
+}
+.app-shell .notif-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #e08a2e;
+}
+.app-shell .notif-dot.is-succeeded {
+  background: #2f9e62;
+}
+.app-shell .notif-dot.is-failed {
+  background: #d1453b;
+}
+.app-shell .notif-text {
+  min-width: 0;
+}
+.app-shell .notif-text p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.app-shell .notif-text .notif-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.app-shell .notif-text time {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.app-shell .notif-empty {
+  margin: 0;
+  padding: 4px 16px 18px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Small screens: span the width instead of hanging off the bell */
+@media (max-width: 560px) {
+  .app-shell .topbar-panel:has(.notif-card) {
+    position: fixed;
+    top: 56px;
+    right: 12px;
+    left: 12px;
+  }
+  .app-shell .notif-card {
+    width: auto;
+  }
+}

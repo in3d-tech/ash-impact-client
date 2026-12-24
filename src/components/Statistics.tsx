@@ -1,10 +1,47 @@
 import { useCallback, useMemo, useState } from "react";
+import { fetchCourseStats } from "../api/admin";
+import type { CourseDbStats } from "../api/admin";
+import { useAdminData } from "../hooks/useAdminData";
 import type { LibraryData } from "../hooks/useLibrary";
 import SoftModal from "./SoftModal";
 import { buildCourses, fmtDate, fmtMoney, fmtNum } from "./shop/courseData";
-import type { CourseStats, MonthPoint } from "./shop/courseData";
+import type { CourseStats as SampleStats, MonthPoint } from "./shop/courseData";
 
-// The sample numbers come from courseData.ts (shared with the shop).
+// From the database: purchases (total and per month), revenue, likes, in carts, last purchased.
+// Everything else is still a sample number from courseData.ts (shared with the shop).
+type CourseStats = Omit<SampleStats, "lastPurchasedAt"> & {
+  lastPurchasedAt: string | null; // null = never bought
+};
+
+/** The last 6 months, oldest first. UTC, like the months the server counts by. */
+function monthlyPoints(counts: Record<string, number> = {}): MonthPoint[] {
+  const now = new Date();
+  return Array.from({ length: 6 }, (_, i) => {
+    const month = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + i, 1),
+    );
+    return {
+      label: month.toLocaleDateString(undefined, {
+        month: "short",
+        timeZone: "UTC",
+      }),
+      value: counts[month.toISOString().slice(0, 7)] ?? 0,
+    };
+  });
+}
+
+/** Replaces the sample numbers we have real data for. No row = nothing yet, so zeros. */
+function withDbStats(course: SampleStats, db?: CourseDbStats): CourseStats {
+  return {
+    ...course,
+    purchases: db?.purchases ?? 0,
+    revenue: db?.revenue ?? 0,
+    likes: db?.likes ?? 0,
+    inCarts: db?.inCarts ?? 0,
+    lastPurchasedAt: db?.lastPurchasedAt ?? null,
+    monthly: monthlyPoints(db?.monthly),
+  };
+}
 
 type SortKey = "purchases" | "views" | "rating" | "title";
 const SORTS: { id: SortKey; label: string }[] = [
@@ -16,6 +53,9 @@ const SORTS: { id: SortKey; label: string }[] = [
 
 const maxBy = (list: CourseStats[], f: (c: CourseStats) => number) =>
   list.reduce((best, c) => (f(c) > f(best) ? c : best), list[0]);
+
+const purchasesLabel = (n: number) =>
+  `${fmtNum(n)} ${n === 1 ? "purchase" : "purchases"}`;
 
 /* ---------- Small pieces ---------- */
 
@@ -157,25 +197,49 @@ function CourseDetails({
         </div>
         <div>
           <dt>Last purchased</dt>
-          <dd>{fmtDate(course.lastPurchasedAt)}</dd>
+          <dd>
+            {course.lastPurchasedAt ? fmtDate(course.lastPurchasedAt) : "Never"}
+          </dd>
         </div>
       </dl>
+
+      <p className="mock-note" role="note">
+        Views, viewers, completion, progress, rating, watch time, decision
+        accuracy and refunds are sample numbers.
+      </p>
     </SoftModal>
   );
 }
 
 /* ---------- Page ---------- */
 
-export default function Statistics({ lib }: { lib: LibraryData }) {
+export default function Statistics({
+  lib,
+  active,
+}: {
+  lib: LibraryData;
+  active: boolean; // true while this tab is open
+}) {
+  const {
+    data: dbStats,
+    error,
+    retry,
+  } = useAdminData(fetchCourseStats, active);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("purchases");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const closeDetails = useCallback(() => setSelectedKey(null), []);
 
-  const courses = useMemo(
-    () => buildCourses(lib.videos, lib.folders),
-    [lib.videos, lib.folders],
-  );
+  // Empty until the real numbers are in, so sample ones never show in their place
+  const courses = useMemo(() => {
+    if (!dbStats) return [];
+    const byKey = new Map<string, CourseDbStats>(
+      dbStats.map((s: any) => [s.key, s]),
+    );
+    return buildCourses(lib.videos, lib.folders).map((c) =>
+      withDbStats(c, byKey.get(c.key)),
+    );
+  }, [lib.videos, lib.folders, dbStats]);
 
   const visible = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -193,16 +257,17 @@ export default function Statistics({ lib }: { lib: LibraryData }) {
   const selected = courses.find((c) => c.key === selectedKey) ?? null;
 
   const totals = useMemo(() => {
-    if (!courses.length) return null;
+    if (!dbStats || !courses.length) return null;
     const sum = (f: (c: CourseStats) => number) =>
       courses.reduce((n, c) => n + f(c), 0);
     return {
-      purchases: sum((c) => c.purchases),
-      revenue: sum((c) => c.revenue),
+      // Every sale, including courses that have since left the library
+      purchases: dbStats.reduce((n: any, s: any) => n + s.purchases, 0),
+      revenue: dbStats.reduce((n: any, s: any) => n + s.revenue, 0),
       views: sum((c) => c.views),
       completion: Math.round(sum((c) => c.completionRate) / courses.length),
     };
-  }, [courses]);
+  }, [courses, dbStats]);
 
   const highlights = useMemo(() => {
     if (!courses.length) return [];
@@ -211,11 +276,15 @@ export default function Statistics({ lib }: { lib: LibraryData }) {
     const rated = maxBy(courses, (c) => c.rating);
     const completed = maxBy(courses, (c) => c.completionRate);
     return [
-      {
-        label: "Most bought",
-        course: bought,
-        value: `${fmtNum(bought.purchases)} purchases`,
-      },
+      ...(bought.purchases > 0
+        ? [
+            {
+              label: "Most bought",
+              course: bought,
+              value: purchasesLabel(bought.purchases),
+            },
+          ]
+        : []),
       {
         label: "Most viewed",
         course: viewed,
@@ -244,9 +313,22 @@ export default function Statistics({ lib }: { lib: LibraryData }) {
       </header>
 
       <p className="mock-note" role="note">
-        Showing sample numbers. Course titles are real; the figures will come
-        from the server once it's connected.
+        Purchases, revenue, likes, carts and last purchased are real. Views,
+        completion, ratings and the other figures are still sample numbers.
       </p>
+
+      {error && (
+        <p className="error" role="alert">
+          {error}{" "}
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={retry}
+          >
+            Try again
+          </button>
+        </p>
+      )}
 
       {totals && (
         <>
@@ -257,8 +339,7 @@ export default function Statistics({ lib }: { lib: LibraryData }) {
             </div>
             <div>
               <dt>Revenue</dt>
-              {/* <dd>{fmtMoney(totals.revenue)}</dd> */}
-              <dd>$8,038</dd>
+              <dd>{fmtMoney(totals.revenue)}</dd>
             </div>
             <div>
               <dt>Views</dt>
@@ -376,7 +457,7 @@ export default function Statistics({ lib }: { lib: LibraryData }) {
                 </span>
                 <span className="row-meta">
                   <span className="row-meta-main">
-                    {fmtNum(c.purchases)} purchases
+                    {purchasesLabel(c.purchases)}
                   </span>
                   <span className="row-meta-sub">
                     {fmtNum(c.views)} views · ★ {c.rating.toFixed(1)}
@@ -389,7 +470,8 @@ export default function Statistics({ lib }: { lib: LibraryData }) {
         </ul>
       )}
 
-      {!courses.length && <p className="empty">No courses yet.</p>}
+      {!dbStats && !error && <p className="empty">Loading statistics…</p>}
+      {dbStats && !courses.length && <p className="empty">No courses yet.</p>}
       {!!courses.length && !visible.length && (
         <p className="empty">No courses match “{query}”.</p>
       )}
