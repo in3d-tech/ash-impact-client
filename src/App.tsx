@@ -4,6 +4,7 @@ import Login from "./components/auth/Login";
 import Landing from "./components/Landing";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LibraryProvider } from "./context/LibraryContext";
+import { PricesProvider } from "./context/PricesContext";
 import "./dashboard.css";
 
 const APP_NAME = "General & Emergency Mental Health Training"; // TODO: replace with your product name
@@ -29,7 +30,9 @@ function Screens() {
   // Logging out unmounts all of this, which resets tabs, folders and the library
   return (
     <LibraryProvider>
-      <Dashboard appName={APP_NAME} />
+      <PricesProvider>
+        <Dashboard appName={APP_NAME} />
+      </PricesProvider>
     </LibraryProvider>
   );
 }

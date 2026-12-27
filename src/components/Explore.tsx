@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LibraryData } from "../hooks/useLibrary";
 import { useShop } from "../hooks/useShop";
-import { buildCourses, fmtMoney, fmtNum, toCartItem } from "./shop/courseData";
+import { usePrices } from "../context/PricesContext";
+import { buildCourses, fmtNum, toCartItem } from "./shop/courseData";
 import type { CourseStats } from "./shop/courseData";
 import ShopCourseDialog from "./shop/ShopCourseDialog";
 import {
@@ -36,6 +37,7 @@ const COMPARE: Record<SortKey, (a: CourseStats, b: CourseStats) => number> = {
 
 export default function Explore({ lib, error, onRefresh }: Props) {
   const shop = useShop();
+  const { priceLabel, baseAmount, loading, error: priceError } = usePrices();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all"); // "all" or a folder id
   const [sort, setSort] = useState<SortKey>("popular");
@@ -46,8 +48,12 @@ export default function Explore({ lib, error, onRefresh }: Props) {
   const closeDetails = useCallback(() => setSelectedKey(null), []);
 
   const courses = useMemo(
-    () => buildCourses(lib.videos, lib.folders),
-    [lib.videos, lib.folders],
+    () =>
+      buildCourses(lib.videos, lib.folders, (key) => {
+        const cents = baseAmount(key);
+        return cents === undefined ? undefined : cents / 100;
+      }),
+    [lib.videos, lib.folders, baseAmount],
   );
 
   // Top 3 sellers get a "Bestseller" badge (only once there are a few courses)
@@ -170,8 +176,8 @@ export default function Explore({ lib, error, onRefresh }: Props) {
       </header>
 
       <p className="mock-note" role="note">
-        Prices, ratings and other numbers are sample data. Course titles are
-        real; the rest will come from the server once it's connected.
+        Ratings, learner counts and other numbers are sample data. Prices come
+        from Paddle.
       </p>
 
       <div className="search explore-search">
@@ -301,6 +307,8 @@ export default function Explore({ lib, error, onRefresh }: Props) {
         <p className="error">{error || lib.lastError}</p>
       )}
 
+      {priceError && <p className="error">{priceError}</p>}
+
       {/* A like / cart change the server rejected (it has been undone) */}
       {shop.error && !shop.cartOpen && (
         <p className="error" role="alert">
@@ -315,6 +323,7 @@ export default function Explore({ lib, error, onRefresh }: Props) {
         {visible.map((c) => {
           const owned = shop.isOwned(c.key);
           const inCart = shop.inCart(c.key);
+          const price = priceLabel(c.key); // null = not for sale (yet)
           return (
             <li key={c.key}>
               <article className={`shop-card${owned ? " is-owned" : ""}`}>
@@ -361,7 +370,9 @@ export default function Explore({ lib, error, onRefresh }: Props) {
                       </span>
                     </span>
                     <span className="shop-price">
-                      {owned ? "In your courses" : fmtMoney(c.price)}
+                      {owned
+                        ? "In your courses"
+                        : (price ?? (loading ? "…" : "Not for sale yet"))}
                     </span>
                   </span>
                 </button>
@@ -372,7 +383,7 @@ export default function Explore({ lib, error, onRefresh }: Props) {
                   className="shop-like"
                 />
 
-                {!owned && (
+                {!owned && (price || inCart) && (
                   <button
                     type="button"
                     className={`shop-quick-add${inCart ? " is-in-cart" : ""}`}

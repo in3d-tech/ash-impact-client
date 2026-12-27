@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useShop } from "../../hooks/useShop";
 import type { CartItem } from "../../hooks/useShop";
-import { fmtMoney } from "./courseData";
+import { useUser } from "../../context/AuthContext";
+import { usePrices } from "../../context/PricesContext";
 import { CartIcon, CheckIcon } from "./ShopBits";
 
 // Keep in sync with the drawer close animation in dashboard.css ("Cart drawer")
@@ -17,11 +18,40 @@ export default function CartDrawer() {
 }
 
 function Drawer() {
-  const { cart, cartTotal, removeFromCart, checkout, closeCart } = useShop();
+  const user = useUser();
+  const { cart, removeFromCart, checkout, closeCart, error } = useShop();
+  const { priceLabel, fetchTotal } = usePrices();
   const [closing, setClosing] = useState(false);
-  const [status, setStatus] = useState<"idle" | "paying" | "done">("idle");
+  // paying: Paddle's checkout is open. unlocking: paid, waiting for the courses.
+  // pending: paid, but unlocking is taking longer than usual.
+  const [status, setStatus] = useState<
+    "idle" | "paying" | "unlocking" | "pending" | "done"
+  >("idle");
+  const busy = status === "paying" || status === "unlocking";
+  const paid = status === "pending" || status === "done";
   const [bought, setBought] = useState<CartItem[]>([]);
   const requestClose = useCallback(() => setClosing(true), []);
+
+  // Total for the cart; the key changes whenever the cart does
+  const cartKeys = cart.map((i) => i.key).join(",");
+  const [total, setTotal] = useState<{ for: string; text: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!cartKeys) return;
+    let cancelled = false;
+    fetchTotal(cartKeys.split(","))
+      .then((text) => {
+        if (!cancelled) setTotal({ for: cartKeys, text });
+      })
+      .catch((e) => {
+        console.error("Could not load the cart total:", e);
+        if (!cancelled) setTotal({ for: cartKeys, text: "Shown at checkout" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cartKeys, fetchTotal]);
 
   // Play the close animation, then unmount
   useEffect(() => {
@@ -52,8 +82,9 @@ function Drawer() {
   const pay = async () => {
     setStatus("paying");
     try {
-      setBought(await checkout());
-      setStatus("done");
+      const result = await checkout(user.email, () => setStatus("unlocking"));
+      if (result.status === "done") setBought(result.purchased);
+      setStatus(result.status === "closed" ? "idle" : result.status);
     } catch {
       setStatus("idle");
     }
@@ -74,7 +105,7 @@ function Drawer() {
       >
         <header className="drawer-head">
           <h2 id="cart-title">Your cart</h2>
-          {status !== "done" && <span className="count">{cart.length}</span>}
+          {!paid && <span className="count">{cart.length}</span>}
           <button
             className="btn btn-ghost btn-sm"
             onClick={requestClose}
@@ -100,6 +131,19 @@ function Drawer() {
               <button className="btn btn-sm" onClick={requestClose}>
                 Keep browsing
               </button>
+            </div>
+          ) : status === "pending" ? (
+            <div className="cart-empty" role="status">
+              <h3>Payment received</h3>
+              <p>
+                We're still unlocking your courses. Reload this page in a minute
+                or two. You won't be charged again.
+              </p>
+            </div>
+          ) : status === "unlocking" ? (
+            <div className="cart-empty" role="status">
+              <h3>Payment received</h3>
+              <p>Unlocking your courses…</p>
             </div>
           ) : cart.length === 0 ? (
             <div className="cart-empty">
@@ -135,14 +179,14 @@ function Drawer() {
                     )}
                   </span>
                   <span className="cart-item-price">
-                    {fmtMoney(item.price)}
+                    {priceLabel(item.key)}
                   </span>
                   <button
                     type="button"
                     className="cart-remove"
                     onClick={() => removeFromCart(item.key)}
                     aria-label={`Remove ${item.title} from cart`}
-                    disabled={status === "paying"}
+                    disabled={busy}
                   >
                     ✕
                   </button>
@@ -152,21 +196,27 @@ function Drawer() {
           )}
         </div>
 
-        {status !== "done" && cart.length > 0 && (
+        {!paid && error && (
+          <p className="error" role="alert" style={{ margin: "0 20px 12px" }}>
+            {error}
+          </p>
+        )}
+
+        {!paid && status !== "unlocking" && cart.length > 0 && (
           <footer className="drawer-foot">
             <div className="cart-total">
               <span>Total</span>
-              <strong>{fmtMoney(cartTotal)}</strong>
+              <strong>{total?.for === cartKeys ? total.text : "…"}</strong>
             </div>
             <button
               className="btn"
               onClick={pay}
-              disabled={status === "paying"}
+              disabled={busy}
             >
               {status === "paying" ? "Processing…" : "Checkout"}
             </button>
             <p className="cart-note">
-              Sample checkout: no payment is taken yet.
+              Secure payment by Paddle. Any tax is included in the total.
             </p>
           </footer>
         )}

@@ -3,8 +3,9 @@ import type { CartItem } from "../../hooks/useShop";
 
 /* ------------------------------------------------------------------
  * MOCK DATA, shared by the shop (Explore) and the Statistics page so
- * both show the same price, rating etc. for a course.
- * Course titles are your real library videos. Every number is fake:
+ * both show the same rating etc. for a course.
+ * Course titles are your real library videos, and the shop shows real Paddle
+ * prices (see PricesContext). Every other number is fake:
  * it's generated from each course's id, so it stays the same between
  * reloads. TODO: replace `mockStatsFor` with data from the server.
  * ------------------------------------------------------------------ */
@@ -121,11 +122,17 @@ export function mockStatsFor(v: Video, folder: Folder | null): CourseStats {
   };
 }
 
-export function buildCourses(videos: Video[], folders: Folder[]) {
+/** Pass `priceOf` (USD) to use real base prices instead of mock ones, e.g. for sorting. */
+export function buildCourses(
+  videos: Video[],
+  folders: Folder[],
+  priceOf?: (key: string) => number | undefined,
+): CourseStats[] {
   const byId = new Map(folders.map((f) => [f.id, f]));
-  return videos.map((v) =>
-    mockStatsFor(v, (v.folder_id && byId.get(v.folder_id)) || null),
-  );
+  return videos.map((v) => {
+    const c = mockStatsFor(v, (v.folder_id && byId.get(v.folder_id)) || null);
+    return { ...c, price: priceOf?.(c.key) ?? c.price };
+  });
 }
 
 export function toCartItem(c: CourseStats): CartItem {

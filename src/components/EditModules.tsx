@@ -243,9 +243,7 @@ export default function EditModules({
         </ul>
       )}
 
-      {!videos.length && (
-        <p className="empty">No modules yet. Try Refresh.</p>
-      )}
+      {!videos.length && <p className="empty">No modules yet. Try Refresh.</p>}
       {!!videos.length && !filtered.length && (
         <p className="empty">No modules match “{query}”.</p>
       )}
@@ -402,7 +400,7 @@ export default function EditModules({
                   {playing ? (
                     <iframe
                       title={editing.title || "Video"}
-                      src={editing.playUrl}
+                      src={editing.playUrl ?? undefined}
                       allow="microphone; camera; autoplay; fullscreen"
                       style={{ width: "100%", height: "100%", border: 0 }}
                     />

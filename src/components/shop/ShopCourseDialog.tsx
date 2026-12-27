@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useShop } from "../../hooks/useShop";
+import { usePrices } from "../../context/PricesContext";
 import SoftModal from "../SoftModal";
-import { fmtMoney, fmtNum, toCartItem } from "./courseData";
+import { fmtNum, toCartItem } from "./courseData";
 import type { CourseStats } from "./courseData";
 import { CartIcon, CheckIcon, LikeButton, PlayIcon, Stars } from "./ShopBits";
 
@@ -59,6 +60,10 @@ function CourseBody({
   onClose,
 }: Props) {
   const shop = useShop();
+  const { priceLabel, loading } = usePrices();
+  const price = priceLabel(course.key); // null = not for sale (yet)
+  // The server only sends the link to people who own the course (and admins)
+  const playUrl = course.video.playUrl;
   const [playing, setPlaying] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const owned = shop.isOwned(course.key);
@@ -84,11 +89,10 @@ function CourseBody({
   return (
     <div ref={top} className="shop-detail">
       <div className="shop-media">
-        {playing ? (
-          // TODO: when the server has a separate preview clip, use it here for non-owners
+        {playing && playUrl ? (
           <iframe
             title={course.title}
-            src={course.video.playUrl}
+            src={playUrl}
             allow="microphone; camera; autoplay; fullscreen"
           />
         ) : (
@@ -96,16 +100,19 @@ function CourseBody({
             {course.video.thumbnail_url && (
               <img src={course.video.thumbnail_url} alt="" />
             )}
-            <button
-              type="button"
-              className="shop-media-play"
-              onClick={() => setPlaying(true)}
-            >
-              <span className="shop-media-play-icon">
-                <PlayIcon size={26} />
-              </span>
-              {owned ? "Watch now" : "Watch preview"}
-            </button>
+            {/* TODO: offer a preview here once the server has separate preview clips */}
+            {playUrl && (
+              <button
+                type="button"
+                className="shop-media-play"
+                onClick={() => setPlaying(true)}
+              >
+                <span className="shop-media-play-icon">
+                  <PlayIcon size={26} />
+                </span>
+                Watch now
+              </button>
+            )}
           </>
         )}
       </div>
@@ -176,7 +183,7 @@ function CourseBody({
                         </span>
                       </span>
                       <span className="shop-related-price">
-                        {shop.isOwned(r.key) ? "Owned" : fmtMoney(r.price)}
+                        {shop.isOwned(r.key) ? "Owned" : priceLabel(r.key)}
                       </span>
                     </button>
                   </li>
@@ -195,6 +202,7 @@ function CourseBody({
               <button
                 type="button"
                 className="btn"
+                disabled={!playUrl}
                 onClick={() => setPlaying(true)}
               >
                 <PlayIcon size={16} /> Watch now
@@ -202,28 +210,32 @@ function CourseBody({
             </>
           ) : (
             <>
-              <div className="shop-buy-price">{fmtMoney(course.price)}</div>
+              <div className="shop-buy-price">
+                {price ?? (loading ? "…" : "Not for sale yet")}
+              </div>
               {inCart ? (
                 <button type="button" className="btn" onClick={goToCart}>
                   <CheckIcon /> In cart · View cart
                 </button>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => shop.addToCart(toCartItem(course))}
-                  >
-                    <CartIcon /> Add to cart
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={buyNow}
-                  >
-                    Buy now
-                  </button>
-                </>
+                price && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => shop.addToCart(toCartItem(course))}
+                    >
+                      <CartIcon /> Add to cart
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={buyNow}
+                    >
+                      Buy now
+                    </button>
+                  </>
+                )
               )}
             </>
           )}

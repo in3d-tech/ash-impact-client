@@ -1,6 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { authFetch } from "../api/auth";
+import { apiFetch } from "../api/client";
+import { openCheckout } from "../lib/paddle";
 
 /*
  * Likes, cart and purchased courses for the logged-in user, saved on the server.
@@ -21,6 +23,11 @@ export type CartItem = {
 };
 
 export type OwnedCourse = CartItem & { purchasedAt?: string };
+
+export type CheckoutResult =
+  | { status: "done"; purchased: OwnedCourse[] }
+  | { status: "pending" } // paid, but the server hasn't unlocked the courses yet
+  | { status: "closed" }; // closed the checkout without paying
 
 export type ShopData = {
   likes: string[];
@@ -61,10 +68,12 @@ const getSnapshot = () => state;
 // Only the newest request may overwrite the state, so fast clicks don't flicker back.
 // Login and logout count too, so a late reply can't put one user's cart in another's session.
 let latest = 0;
+let session = 0; // goes up on login and logout, so a running checkout knows to stop
 
 /** Call after login / page load with the user from the server. */
 export function initShop(data: Partial<ShopData>) {
   latest++;
+  session++;
   setState({
     likes: data.likes ?? [],
     cart: data.cart ?? [],
@@ -76,6 +85,7 @@ export function initShop(data: Partial<ShopData>) {
 /** Call on logout. */
 export function resetShop() {
   latest++;
+  session++;
   state = EMPTY;
   listeners.forEach((l) => l());
 }
@@ -110,6 +120,30 @@ async function call<T extends { shop: ShopData }>(
   }
 }
 
+// After paying, Paddle tells our server, and the server unlocks the courses.
+// That takes a few seconds, so keep asking until they're there.
+const UNLOCK_POLL_MS = 1500;
+const UNLOCK_TRIES = 40; // about a minute
+
+async function waitForCourses(keys: string[]): Promise<CheckoutResult> {
+  const mine = session;
+  for (let i = 0; i < UNLOCK_TRIES; i++) {
+    const id = ++latest;
+    try {
+      const { shop } = await apiFetch<{ shop: ShopData }>("/api/me/shop");
+      if (mine !== session) break; // logged out meanwhile
+      if (id === latest) setState(shop);
+      const purchased = shop.courses.filter((c) => keys.includes(c.key));
+      if (purchased.length === keys.length) return { status: "done", purchased };
+    } catch {
+      // Server restarting or offline: try again
+    }
+    if (mine !== session) break;
+    await new Promise((r) => setTimeout(r, UNLOCK_POLL_MS));
+  }
+  return { status: "pending" };
+}
+
 const quiet = (p: Promise<unknown>) => p.catch(() => {}); // error is already in state
 
 const actions = {
@@ -134,14 +168,26 @@ const actions = {
     );
   },
 
-  /** Buys everything in the cart. Resolves with what was bought; throws on failure. */
-  async checkout(): Promise<CartItem[]> {
-    const data = await call<{ purchased: OwnedCourse[]; shop: ShopData }>(
-      "/me/checkout",
-      {},
-      {},
-    );
-    return data.purchased;
+  /**
+   * Opens Paddle's checkout for everything in the cart. `onPaid` runs once the
+   * payment went through, while the courses are being unlocked. Throws on failure.
+   */
+  async checkout(email: string, onPaid?: () => void): Promise<CheckoutResult> {
+    setState({ error: null });
+    try {
+      const { transactionId, keys } = await apiFetch<{
+        transactionId: string;
+        keys: string[];
+      }>("/api/me/checkout", { method: "POST" });
+      if ((await openCheckout(transactionId, email)) === "closed") {
+        return { status: "closed" };
+      }
+      onPaid?.();
+      return await waitForCourses(keys);
+    } catch (e) {
+      setState({ error: (e as Error).message });
+      throw e;
+    }
   },
 
   openCart: () => setState({ cartOpen: true }),
