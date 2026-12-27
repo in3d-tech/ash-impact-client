@@ -7,8 +7,8 @@ let instance: Promise<Paddle> | null = null;
 let onEvent: ((e: PaddleEventData) => void) | null = null;
 
 async function load(): Promise<Paddle> {
-  const environment = import.meta.env.PADDLE_ENV as string | undefined;
-  const token = import.meta.env.PADDLE_CLIENT_TOKEN as string | undefined;
+  const environment = import.meta.env.VITE_PADDLE_ENV as string | undefined;
+  const token = import.meta.env.VITE_PADDLE_CLIENT_TOKEN as string | undefined;
 
   // No defaults: better to stop than to use the wrong Paddle account
   if (environment !== "sandbox" && environment !== "production") {
