@@ -208,11 +208,7 @@ function Drawer() {
               <span>Total</span>
               <strong>{total?.for === cartKeys ? total.text : "…"}</strong>
             </div>
-            <button
-              className="btn"
-              onClick={pay}
-              disabled={busy}
-            >
+            <button className="btn" onClick={pay} disabled={busy}>
               {status === "paying" ? "Processing…" : "Checkout"}
             </button>
             <p className="cart-note">
