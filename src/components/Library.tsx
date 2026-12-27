@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAuth } from "../context/AuthContext";
 import type { Folder, LibraryData, Video } from "../hooks/useLibrary";
 
 // Editing moved to Create courses → Edit modules (EditModules.tsx)
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function Library({ lib, error, onRefresh, folder }: Props) {
+  const { isAdmin } = useAuth();
   const [selected, setSelected] = useState<Video | null>(null);
   const [query, setQuery] = useState("");
 
@@ -122,7 +124,9 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
         <p className="empty">
           {folder
             ? "No videos in this folder yet."
-            : "No videos yet. Create your first training video above."}
+            : isAdmin
+              ? "No videos yet. Add one under Create courses."
+              : "You don't have any courses yet. Find one under Explore courses."}
         </p>
       )}
       {!!inFolder.length && !filtered.length && (
@@ -142,7 +146,7 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
               <div className="player-actions">
                 <a
                   className="btn btn-ghost btn-sm"
-                  href={selected.playUrl}
+                  href={selected.playUrl ?? undefined}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -158,7 +162,7 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
             </div>
             <iframe
               title={selected.title || "Video"}
-              src={selected.playUrl}
+              src={selected.playUrl ?? undefined}
               allow="microphone; camera; autoplay; fullscreen"
             />
           </div>

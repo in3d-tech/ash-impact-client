@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-
-const API = "https://ash-impact-server.onrender.com"; // "http://localhost:3000";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { apiFetch } from "../api/client";
 
 export interface Folder {
   id: string;
@@ -12,8 +11,8 @@ export interface Folder {
 export interface Video {
   id: string;
   title: string;
-  url: string;
-  playUrl: string;
+  url: string | null;
+  playUrl: string | null; // null when the user hasn't bought it
   status: string;
   thumbnail_url?: string;
   folder_id?: string | null;
@@ -28,7 +27,8 @@ export interface LibraryData {
   lastError: string | null;
 }
 
-export function useLibrary() {
+/** Loads on mount, and again whenever `reloadKey` changes. */
+export function useLibrary(reloadKey = "") {
   const [lib, setLib] = useState<LibraryData>({
     videos: [],
     folders: [],
@@ -37,17 +37,25 @@ export function useLibrary() {
     lastError: null,
   });
   const [error, setError] = useState<string | null>(null);
+  const latest = useRef(0); // ignore a slow answer that a newer one has overtaken
 
   const load = useCallback(async () => {
-    const res = await fetch(`${API}/api/library`);
-    const data = await res.json();
-    setLib({ ...data, folders: data.folders ?? [], videos: data.videos ?? [] });
+    const id = ++latest.current;
+    const data = await apiFetch<Partial<LibraryData>>("/api/library");
+    if (id !== latest.current) return;
+    setLib({
+      videos: data.videos ?? [],
+      folders: data.folders ?? [],
+      updatedAt: data.updatedAt ?? null,
+      refreshing: data.refreshing ?? false,
+      lastError: data.lastError ?? null,
+    });
+    setError(null);
   }, []);
 
-  // Load once on mount
   useEffect(() => {
     load().catch(() => setError("Could not load library"));
-  }, [load]);
+  }, [load, reloadKey]);
 
   // Keep polling for as long as the server says it's refreshing
   useEffect(() => {
@@ -58,20 +66,15 @@ export function useLibrary() {
     return () => clearInterval(id);
   }, [lib.refreshing, load]);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setError(null);
     try {
-      const res = await fetch(`${API}/api/library/refresh`, { method: "POST" });
-      if (!res.ok) throw new Error();
+      await apiFetch("/api/library/refresh", { method: "POST" });
     } catch {
       return setError("Could not start refresh");
     }
     setLib((l) => ({ ...l, refreshing: true })); // starts the polling effect
-  }
+  }, []);
 
-  useEffect(() => {
-    console.log({ lib });
-  }, [lib]);
-
-  return { lib, error, refresh };
+  return useMemo(() => ({ lib, error, refresh }), [lib, error, refresh]);
 }

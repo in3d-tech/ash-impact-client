@@ -53,18 +53,29 @@ export const tokenStore = {
   },
 };
 
+let onSessionExpired = () => {};
+/** AuthProvider uses this to log the user out when the server rejects their token. */
+export function setSessionExpiredHandler(fn: () => void) {
+  onSessionExpired = fn;
+}
+
 /**
  * fetch() that adds your API base URL and the login token.
  * Use it for any call to a route you protect with requireAuth on the server.
  */
-export function authFetch(path: string, init: RequestInit = {}) {
+export async function authFetch(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   const token = tokenStore.get();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  return fetch(`${API_URL}${path}`, { ...init, headers });
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  // Not for a wrong password (no token yet) or a late reply from an earlier login
+  if (res.status === 401 && token && tokenStore.get() === token) {
+    onSessionExpired();
+  }
+  return res;
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {

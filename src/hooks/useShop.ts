@@ -8,7 +8,7 @@ import { authFetch } from "../api/auth";
  * - Changes show instantly (optimistic), then the server's answer replaces them.
  *   If the server call fails, the change is undone and `error` is set.
  * - It's a small global store, so any component can call useShop() without a provider.
- * - App calls initShop(user) after login and resetShop() on logout.
+ * - AuthProvider calls initShop(user) after login and resetShop() on logout.
  */
 
 export type CartItem = {
@@ -58,8 +58,13 @@ function subscribe(l: () => void) {
 }
 const getSnapshot = () => state;
 
+// Only the newest request may overwrite the state, so fast clicks don't flicker back.
+// Login and logout count too, so a late reply can't put one user's cart in another's session.
+let latest = 0;
+
 /** Call after login / page load with the user from the server. */
 export function initShop(data: Partial<ShopData>) {
+  latest++;
   setState({
     likes: data.likes ?? [],
     cart: data.cart ?? [],
@@ -70,14 +75,12 @@ export function initShop(data: Partial<ShopData>) {
 
 /** Call on logout. */
 export function resetShop() {
+  latest++;
   state = EMPTY;
   listeners.forEach((l) => l());
 }
 
 /* ---------- Server calls ---------- */
-
-// Only the newest request may overwrite the state, so fast clicks don't flicker back.
-let latest = 0;
 
 async function call<T extends { shop: ShopData }>(
   path: string,
