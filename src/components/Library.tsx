@@ -1,6 +1,14 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  playId,
+  progressApi,
+  type ProgressMap,
+  type ProgressSummary,
+} from "../api/progress";
 import { useAuth } from "../context/AuthContext";
 import type { Folder, LibraryData, Video } from "../hooks/useLibrary";
+import VideoPlayer from "./VideoPlayer";
+import "./progress.css";
 
 // Editing moved to Create courses → Edit modules (EditModules.tsx)
 
@@ -15,6 +23,19 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
   const { isAdmin } = useAuth();
   const [selected, setSelected] = useState<Video | null>(null);
   const [query, setQuery] = useState("");
+  const [progress, setProgress] = useState<ProgressMap>({}); // by play-link ID
+
+  useEffect(() => {
+    progressApi
+      .list()
+      .then((all) => setProgress((live) => ({ ...all, ...live })))
+      .catch(() => {}); // no bars, but the library still works
+  }, []);
+
+  // Each save returns the new percentage, so the card is up to date on close
+  const onProgress = useCallback((videoId: string, p: ProgressSummary) => {
+    setProgress((all) => ({ ...all, [videoId]: p }));
+  }, []);
 
   // First narrow by folder, then by search
   const inFolder = useMemo(
@@ -96,28 +117,44 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
       )}
 
       <ul className="video-grid">
-        {filtered.map((v: any) => (
-          <li key={v.id ?? v.url}>
-            <button className="video-card" onClick={() => setSelected(v)}>
-              <span className="thumb">
-                {v.thumbnail_url && (
-                  <img src={v.thumbnail_url} alt="" loading="lazy" />
-                )}
-                <span className="play-badge" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="18"
-                    height="18"
-                    fill="currentColor"
-                  >
-                    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
-                  </svg>
+        {filtered.map((v) => {
+          const p = progress[playId(v.playUrl) ?? ""];
+          return (
+            <li key={v.id ?? v.url}>
+              <button className="video-card" onClick={() => setSelected(v)}>
+                <span className="thumb">
+                  {v.thumbnail_url && (
+                    <img src={v.thumbnail_url} alt="" loading="lazy" />
+                  )}
+                  <span className="play-badge" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                    >
+                      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+                    </svg>
+                  </span>
                 </span>
-              </span>
-              <span className="card-title">{v.title || "(untitled)"}</span>
-            </button>
-          </li>
-        ))}
+                <span className="card-title">{v.title || "(untitled)"}</span>
+                {p && (
+                  <>
+                    <span className="progress" aria-hidden="true">
+                      <span
+                        className="progress-fill"
+                        style={{ width: `${p.percent}%` }}
+                      />
+                    </span>
+                    <span className="progress-label">
+                      {p.completed ? "Completed" : `${p.percent}% complete`}
+                    </span>
+                  </>
+                )}
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       {!inFolder.length && (
@@ -134,39 +171,12 @@ export default function Library({ lib, error, onRefresh, folder }: Props) {
       )}
 
       {selected && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
-          }}
-        >
-          <div className="player" role="dialog" aria-modal="true">
-            <div className="player-bar">
-              <h3>{selected.title || "(untitled)"}</h3>
-              <div className="player-actions">
-                <a
-                  className="btn btn-ghost btn-sm"
-                  href={selected.playUrl ?? undefined}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open in new tab
-                </a>
-                <button
-                  className="btn btn-sm"
-                  onClick={() => setSelected(null)}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-            <iframe
-              title={selected.title || "Video"}
-              src={selected.playUrl ?? undefined}
-              allow="microphone; camera; autoplay; fullscreen"
-            />
-          </div>
-        </div>
+        <VideoPlayer
+          key={selected.id ?? selected.url}
+          video={selected}
+          onClose={() => setSelected(null)}
+          onProgress={onProgress}
+        />
       )}
     </div>
   );

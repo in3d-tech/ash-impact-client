@@ -1,0 +1,33 @@
+.progress {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #d8dedd;
+  overflow: hidden;
+}
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: #2e7d74;
+  transition: width 0.4s ease;
+}
+.progress-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #55656b;
+}
+.progress-notice {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 14px;
+  background: #fff4d6;
+  color: #5c4400;
+}
+.player-loading {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
+  margin: 0;
+}

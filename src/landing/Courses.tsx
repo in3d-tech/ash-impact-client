@@ -3,7 +3,6 @@ import t from "./content.json";
 import { COURSES } from "./data";
 import { button } from "./ui";
 
-// Your original courses, styled like the Lovable course cards.
 export function Courses({ onBuy }: { onBuy: () => void }) {
   return (
     <section id="courses" className="scroll-mt-18 bg-background py-20 sm:py-24">
@@ -32,11 +31,17 @@ export function Courses({ onBuy }: { onBuy: () => void }) {
                     {c.tag}
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-secondary-foreground">
-                    <Clock className="size-3.5 text-ember-deep" aria-hidden="true" />
+                    <Clock
+                      className="size-3.5 text-ember-deep"
+                      aria-hidden="true"
+                    />
                     {c.hours} hours
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-secondary-foreground">
-                    <Layers className="size-3.5 text-ember-deep" aria-hidden="true" />
+                    <Layers
+                      className="size-3.5 text-ember-deep"
+                      aria-hidden="true"
+                    />
                     {c.lessons} lessons
                   </span>
                 </div>
@@ -51,7 +56,11 @@ export function Courses({ onBuy }: { onBuy: () => void }) {
                 <span className="font-display text-xl font-bold text-foreground">
                   ${c.price}
                 </span>
-                <button type="button" onClick={onBuy} className={button("ember", "sm")}>
+                <button
+                  type="button"
+                  onClick={onBuy}
+                  className={button("ember", "sm")}
+                >
                   Buy now
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </button>

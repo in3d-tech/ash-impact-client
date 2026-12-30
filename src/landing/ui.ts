@@ -1,4 +1,3 @@
-// Same look as Lovable's <Button>, without the extra libraries it needs.
 const base =
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold cursor-pointer transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 

@@ -1,6 +1,6 @@
 /** Everything you are likely to edit lives here. Page text is in content.json. */
 
-// TODO: your real inbox (this is Lovable's placeholder address)
+// TODO: your real inbox
 export const CONTACT_HREF = "mailto:contact@ashimpact.example";
 
 // Optional background video for the hero. Empty = animated rain.
@@ -53,15 +53,33 @@ export const FEATURED_COLLABORATION = {
 export const COLLABORATIONS = [
   { id: "j-ready", name: "J-Ready" },
   { id: "jewish-agency", name: "The Jewish Agency for Israel" },
-  { id: "sydney-jewish-community", name: "Jewish community – Sydney (resilience project)" },
-  { id: "melbourne-csg", name: "Jewish community – Melbourne (Community Security Group Victoria)" },
+  {
+    id: "sydney-jewish-community",
+    name: "Jewish community – Sydney (resilience project)",
+  },
+  {
+    id: "melbourne-csg",
+    name: "Jewish community – Melbourne (Community Security Group Victoria)",
+  },
   { id: "zionism-2000", name: "Zionism 2000" },
   { id: "sapir-college", name: "Sapir College" },
-  { id: "manufacturers-association-israel", name: "Manufacturers Association of Israel" },
-  { id: "kibbutz-industries-association", name: "Kibbutz Industries Association" },
+  {
+    id: "manufacturers-association-israel",
+    name: "Manufacturers Association of Israel",
+  },
+  {
+    id: "kibbutz-industries-association",
+    name: "Kibbutz Industries Association",
+  },
   { id: "ministry-of-diaspora-affairs", name: "Ministry of Diaspora Affairs" },
-  { id: "mashav", name: "MASHAV – Israel's Agency for International Development Cooperation" },
-  { id: "international-shulamit-mexico", name: "International work with Shulamit Graber (Mexico)" },
+  {
+    id: "mashav",
+    name: "MASHAV – Israel's Agency for International Development Cooperation",
+  },
+  {
+    id: "international-shulamit-mexico",
+    name: "International work with Shulamit Graber (Mexico)",
+  },
 ];
 
 type Course = {
